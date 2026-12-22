@@ -1,0 +1,64 @@
+{
+  "version": "0.2",
+  "files": [
+    "**/*.md",
+    "**/*.bs"
+  ],
+  "enabledFileTypes": {
+    "*": false,
+    "markdown": true,
+    "bikeshed": true
+  },
+  "dictionaryDefinitions": [
+    {
+      "name": "dict",
+      "path": "./.cspell/dict.txt",
+      "addWords": true
+    }
+  ],
+  "dictionaries": [
+    "dict"
+  ],
+  "words": [],
+  "ignoreWords": [],
+  "import": [],
+  "patterns": [
+    {
+      "name": "yaml-frontmatter",
+      "pattern": "/^---\\r?\\n[\\s\\S]*?(?=\\r?\\n---)/"
+    },
+    {
+      "name": "bikeshed-xmp",
+      "pattern": "/<xmp\\b[\\s\\S]*?<\\/xmp>/gi"
+    },
+    {
+      "name": "bikeshed-pre",
+      "pattern": "/<pre\\b[\\s\\S]*?<\\/pre>/gi"
+    },
+    {
+      "name": "fenced-code",
+      "pattern": "/^\\s*(`{3,}|~{3,})[\\s\\S]*?^\\s*\\1/gm"
+    }
+  ],
+  "ignoreRegExpList": [
+    "/\\{#([^}]*)\\}/g",
+    "/\\{\\{[^}]*\\}\\}/g",
+    "/\\s*\\[\\[([^\\]]*)\\]\\]\\s*/g",
+    "/\\(\\#([^\\s#][^)]*[^\\s)])\\)/g",
+    "/&[^;\\s]+;/g",
+    "/\\s*\\[=([^=]*)=\\]\\s*/g",
+    "/class\\s*=\\s*['\"][^'\"]*['\"]/g",
+    "/id\\s*=\\s*['\"][^'\"]*['\"]/g"
+  ],
+  "overrides": [
+    {
+      "filename": "**/*.md",
+      "ignoreRegExpList": [
+        "yaml-frontmatter",
+        "bikeshed-xmp",
+        "bikeshed-pre",
+        "fenced-code"
+      ]
+    }
+  ]
+}

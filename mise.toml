@@ -1,0 +1,21 @@
+[env]
+DRAFT = "draft-cappalli-oauth-ace-webauthn"
+ID_TEMPLATE_IMAGE = "ghcr.io/martinthomson/i-d-template-action:latest"
+
+[tasks.build]
+description = "Build the draft (XML, TXT, HTML) into build/ using the i-d-template container"
+sources = ["{{env.DRAFT}}.md"]
+outputs = ["build/{{env.DRAFT}}.xml", "build/{{env.DRAFT}}.txt", "build/{{env.DRAFT}}.html"]
+shell = "bash -c"
+run = """
+docker run --rm --platform linux/amd64 \
+  -v "{{config_root}}":/w -w /w \
+  -e DRAFT \
+  -e KRAMDOWN_REFCACHEDIR=/w/build/.refcache \
+  --entrypoint sh "$ID_TEMPLATE_IMAGE" -c '
+    set -e
+    mkdir -p build
+    kramdown-rfc "$DRAFT.md" > "build/$DRAFT.xml"
+    xml2rfc --v3 --text --html -p build "build/$DRAFT.xml"
+  '
+"""

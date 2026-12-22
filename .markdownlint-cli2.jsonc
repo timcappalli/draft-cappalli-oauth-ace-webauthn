@@ -1,0 +1,28 @@
+{
+  // kramdown-rfc frontmatter ends at "--- abstract" rather than a bare "---",
+  // so markdownlint's default front matter detection misses it.
+  "frontMatter": "^---[ \\t]*\\r?\\n[\\s\\S]*?\\n---[ \\t]+\\w+[ \\t]*\\r?\\n",
+
+  "config": {
+    "default": true,
+
+    // Long lines are normal in drafts; kramdown-rfc reflows them.
+    "MD013": false,
+
+    // In kramdown-rfc, "#" marks every top-level section, not a single title.
+    "MD025": false,
+
+    // <br> in tables and other inline HTML that kramdown-rfc passes through.
+    "MD033": false,
+
+    // kramdown IALs ({: ...}) directly follow headings and fences.
+    "MD022": false,
+    "MD031": false,
+
+    // Lists nested under kramdown definition lists are indented.
+    "MD007": false,
+
+    // ASCII art and wire examples have no meaningful language.
+    "MD040": false
+  }
+}
