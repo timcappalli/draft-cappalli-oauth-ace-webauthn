@@ -3,14 +3,14 @@
 *.redxml
 *.swp
 *.txt
-!/.cspell/*.txt
 *.upload
 *~
 .tags
 /*-[0-9][0-9].xml
+/.*.mk
 /.gems/
+/.idea/
 /.refcache
-/.targets.mk
 /.venv/
 /.vscode/
 /lib
@@ -18,8 +18,7 @@
 /versioned/
 Gemfile.lock
 archive.json
+draft-cappalli-oauth-ace-webauthn.xml
 package-lock.json
 report.xml
 !requirements.txt
-.DS_Store
-/build/*

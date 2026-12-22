@@ -1,0 +1,3 @@
+# Automatically generated CODEOWNERS
+# Regenerate with `make update-codeowners`
+draft-cappalli-oauth-ace-webauthn.md timcappalli@cloudauth.dev
