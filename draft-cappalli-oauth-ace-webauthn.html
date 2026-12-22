@@ -1,0 +1,2808 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>WebAuthn Challenge for the OAuth Authorization Challenge Endpoint</title>
+<meta content="Tim Cappalli" name="author">
+<meta content="
+       This document defines an extension to the OAuth Authorization Challenge Endpoint that allows an authorization server to request authentication of a user using a WebAuthn credential, such as a passkey, and also to request the creation of one for a new or existing user.
+It defines how the authorization server conveys WebAuthn ceremony options to the client, how the client returns the resulting WebAuthn response, and the associated error codes and metadata. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="oauth" name="keyword">
+<meta content="webauthn" name="keyword">
+<meta content="passkeys" name="keyword">
+<meta content="native apps" name="keyword">
+<meta content="first-party" name="keyword">
+<meta content="draft-cappalli-oauth-ace-webauthn-latest" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.2.1
+    natsort 8.4.0
+    platformdirs 4.14.9
+    pycountry 24.6.1
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
+-->
+<link href="draft-cappalli-oauth-ace-webauthn.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Italic'), local('Lora-Italic'), url('https://martinthomson.github.io/rfc-css/fonts/lora-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Lora Regular'), local('Lora-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/lora-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-cyrillic.woff2') format('woff2');
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-vietnamese.woff2') format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Lora Bold'), local('Lora-Bold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-bold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local('Lora SemiBold'), local('Lora-SemiBold'), url('https://martinthomson.github.io/rfc-css/fonts/lora-semibold-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Oxygen Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Oxygen Mono'), local('OxygenMono-Regular'), url('https://martinthomson.github.io/rfc-css/fonts/oxygenmono-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: italic;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic-ext.woff2') format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-greek.woff2') format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sofia Sans Semi Condensed';
+  font-style: normal;
+  font-weight: 1 1000;
+  src: url('https://martinthomson.github.io/rfc-css/fonts/sofiasanssemicondensed-regular-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light dark;
+  --background-color: #fff;
+  --text-color: #222;
+  --title-color: #191919;
+  --link-color: #2a6496;
+  --highlight-color: #f9f9f9;
+  --line-color: #eee;
+  --pilcrow-weak: #ddd;
+  --pilcrow-strong: #bbb;
+  --small-font-size: 14.5px;
+  --font-mono: 'Oxygen Mono', monospace;
+  --font-title: "Sofia Sans Semi Condensed", sans-serif;
+  scrollbar-color: #bbb #eee;
+}
+body {
+  max-width: 600px;
+  margin: 75px auto;
+  padding: 0 5px;
+  color: var(--text-color);
+  background-color: var(--background-color);
+  font: 16px/22px "Lora", serif;
+  scroll-behavior: smooth;
+}
+
+.ears {
+  display: none;
+}
+
+/* headings */
+section {
+  clear: both;
+}
+.section-number {
+  padding-right: 0.5em;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-title);
+  font-weight: 680;
+  margin: 0.8em 0 0.3em;
+  font-size-adjust: 0.5;
+  color: var(--title-color);
+}
+h1 {
+  &#title {
+    font-size: 32px;
+    line-height: 40px;
+    clear: both;
+    margin: 1.5em 0 0.2em;
+  }
+  &#rfcnum {
+    margin: 1.5em 0 0.2em;
+    & + h1#title {
+      margin: 0.2em 0;
+    }
+  }
+}
+
+h1, h2, h3 {
+  font-size: 22px;
+  line-height: 27px;
+}
+h4, h5, h6 {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+/* general structure */
+.author {
+  padding-bottom: 0.3em;
+  vertical-align: top;
+}
+#abstract+p {
+  font-size: 18px;
+  line-height: 24px;
+  & code, & samp, & tt {
+    font-size: 16px;
+    line-height: 0;
+  }
+}
+
+p {
+  padding: 0;
+  margin: 0.5em 0;
+  text-align: left;
+}
+div {
+  margin: 0;
+}
+.alignRight {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    margin: 0;
+    float: right;
+    clear: both;
+  }
+  & > *:nth-child(2) {
+    clear: both;
+    display: block;
+    border: none;
+  }
+}
+svg {
+  display: block;
+  /* font-family isn't space-separated, but =~ will have to do */
+  &[font-family~="monospace" i], & [font-family~="monospace" i] {
+    font-family: var(--font-mono);
+  }
+}
+.alignCenter {
+  margin: 1em 0;
+  &.art-text {
+    background-color: var(--highlight-color);
+    border: 1px solid var(--line-color);
+    border-radius: 3px;
+    padding: 0.5em 1em 0;
+    margin-bottom: 0.5em;
+    & pre {
+      padding: 0;
+      width: auto;
+    }
+  }
+  & > *:first-child {
+    border: none;
+    /* this isn't optimal, but it's an existence proof.  PrinceXML doesn't
+       support flexbox yet.
+    */
+    display: table;
+    margin: 0 auto;
+  }
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 0.5em 2em;
+  & :is(ol, ul) {
+    margin-left: 1em;
+  }
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+  & li {
+    margin-top: 0.5em;
+  }
+}
+:is(ul, ol).compact, .ulCompact, .olCompact {
+  margin: 0 0 0 2em;
+  & li {
+    margin: 0;
+    & :first-child { margin-top: 0; }
+    & :last-child { margin-bottom: 0; }
+  }
+}
+
+/* definition lists */
+dl {
+  clear: left;
+  --indent: 3ch;
+  /* --indent: attr(indent ch); not supported in any browser, but we can dream */
+  &.olPercent {
+    --indent: 5ch;
+    & > dt {
+      min-width: calc(var(--indent) - 2ch);
+      float: none;
+    }
+  }
+
+  dl > dd > & {
+    margin-top: 0.5em;
+    margin-bottom: 0;
+  }
+
+  &:not(.dlNewline) > dt {
+    float: left;
+    margin-right: 2ch;
+    min-width: 8ch;
+  }
+  & > dd {
+    margin-bottom: .8em;
+    margin-left: var(--indent) !important; /* stupid element overrides */
+    min-height: 2ex;
+  }
+}
+:is(dl.compact, .dlCompact) > dd {
+  margin-bottom: 0;
+  & > :is(:first-child, .break:first-child + *) {
+    margin-top: 0;
+  }
+  & > :is(:last-child) {
+    margin-bottom: 0;
+  }
+}
+:is(dd, span).break {
+  display: none;
+}
+
+/* links */
+a {
+  text-decoration: none;
+  &[href] {
+    color: var(--link-color);
+    &:hover { text-decoration: underline; }
+    &.selfRef {
+      color: var(--text-color);
+      &:hover {
+        text-decoration: none;
+        background-color: var(--highlight-color);
+      }
+    }
+  }
+}
+.iref + a[href].internal {
+  color: var(--text-color);
+}
+a.xref:is(.cite, .auto), :is(#status-of-memo, #copyright) a {
+  white-space: nowrap;
+}
+
+/* Figures */
+tt, code, pre {
+  background-color: var(--highlight-color);
+  font: 14px/22px var(--font-mono);
+}
+tt, code {
+  /* changing the font for inline elements leads to different ascender
+     and descender heights; as we want to retain baseline alignment,
+     remove leading to avoid altering the final height of lines
+     note: this fails if these blocks take an entire line,
+     a different solution would be great */
+  line-height: 0;
+}
+:is(h1, h2, h3, h4, h5, h6) :is(tt, code) {
+  font-size: 84%;
+}
+pre {
+  border: 1px solid var(--line-color);
+  font-size: 13.5px;
+  line-height: 16px;
+  letter-spacing: -0.2px;
+  margin: 5px;
+  padding: 5px;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0.5em 0;
+  padding: 0;
+  & blockquote {
+    margin: 0.8em 0.4em 0.4em;
+  }
+}
+figcaption, caption {
+  font-style: italic;
+  margin: 0.5em 1.5em;
+  text-align: left;
+  caption-side: bottom;
+}
+@media screen {
+  /* Auto-collapse boilerplate. */
+  :is(#status-of-memo, #copyright) {
+    & p {
+      margin: -2px 0;
+      max-height: 0;
+      transition: max-height 2s ease, margin 0.5s ease 0.5s;
+      overflow: hidden;
+    }
+    &:hover p,
+    & h2:target ~ p {
+      margin: 0.5em 0;
+      max-height: 500px;
+      overflow: auto;
+    }
+  }
+  pre, svg {
+    display: inline-block;
+    /* In the horizontal direction, sometimes people make over-sized figures.
+       Scrollbars for those is therefore necessary: auto adds them as necessary..
+       In the vertical direction, the line-height can combine with the font
+       asender/descender height to produce scrollbars: hidden avoids that. */
+    overflow: auto hidden;
+  }
+  pre {
+    max-width: 100%;
+    width: calc(100% - 22px - 1em);
+  }
+  svg {
+    max-width: calc(100% - 22px - 1em);
+  }
+  figure pre {
+    display: block;
+    width: calc(100% - 25px);
+  }
+  :is(pre, svg) + .pilcrow {
+    display: inline-block;
+    vertical-align: text-bottom;
+    padding-bottom: 8px;
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 0 2em;
+  font-style: italic;
+}
+blockquote {
+  margin: 1em 0;
+  border-left: 2px var(--pilcrow-strong) solid;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+
+/* tables */
+table {
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  &.right { margin-left: auto; }
+  &.center { margin-left: auto; margin-right: auto; }
+  &.left { margin-right: auto; }
+  & .text-left { text-align: left; }
+  & .text-center { text-align: center; }
+  & .text-right { text-align: right; }
+  & caption {
+    margin: 0;
+    padding: 3px 0 3px 1em;
+  }
+  & p { margin: 0; }
+}
+
+thead, tbody {
+  border: 1px solid var(--line-color);
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 5px 10px;
+}
+th {
+  background-color: var(--line-color);
+}
+:is(tr:nth-child(2n), thead+tbody > tr:nth-child(2n+1)) > td {
+  background-color: var(--background-color);
+}
+:is(tr:nth-child(2n+1), thead+tbody > tr:nth-child(2n)) > td {
+  background-color: var(--highlight-color);
+}
+
+/* pilcrow */
+a.pilcrow {
+  margin-left: 3px;
+  opacity: 0.2;
+  user-select: none;
+  &[href] {
+    color: var(--pilcrow-weak);
+    &:hover { text-decoration: none; }
+  }
+  @media not print {
+    :hover > &, &:focus {
+      opacity: 1;
+    }
+    &[href]:hover {
+      color: var(--pilcrow-strong);
+      background-color: transparent;
+    }
+  }
+  @media print {
+    display: none;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid var(--line-color);
+}
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: 600;
+  font-size: var(--small-font-size);
+}
+.role {
+  font-variant: all-small-caps;
+}
+sub, sup {
+  line-height: 1;
+  font-size: 80%;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: var(--small-font-size);
+  line-height: 18px;
+  --identifier-width: 15ch;
+  & dt {
+    width: var(--identifier-width);
+    min-width: var(--identifier-width);
+    clear: left;
+    float: left;
+    text-align: right;
+    margin-right: 1ch;
+  }
+  & dd {
+    margin: 0;
+    margin-left: calc(1em + var(--identifier-width)) !important;
+    min-width: 5em;
+  }
+  & .authors {
+    & .author {
+      display: inline-block;
+      margin-right: 1.5em;
+    }
+    & .org {
+      font-style: italic;
+    }
+  }
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #999;
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+  & .prepared {
+    float: right;
+  }
+}
+
+/* table of contents */
+#toc {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+
+  & nav {
+    & ul {
+      margin: 0 0.5em 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    & li {
+      line-height: 1.3em;
+      margin: 2px 0;
+      padding-left: 1.2em;
+      text-indent: -1.2em;
+    }
+  }
+  & a.xref {
+    white-space: normal;
+  }
+}
+
+.references {
+  & > dt {
+    text-align: right;
+    font-weight: bold;
+    min-width: 10ch;
+    margin-right: 1.5ch;
+    &:target::before {
+      content: "⇒";
+      margin: 0 10px 0 -25px;
+    }
+  }
+  & > dd {
+    margin-left: 12ch !important;
+    overflow: visible;
+    & .refInstance {
+      margin-bottom: 0.8em;
+    }
+    & .ascii {
+      margin-bottom: 0.25em;
+    }
+  }
+}
+
+#rfc\.index\.index + ul {
+  margin-left: 0;
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  max-width: 20em;
+  margin: 1em auto 1em 0;
+
+  & .nameRole {
+    font-weight: 700;
+    margin-left: 0;
+  }
+  & .label {
+    margin: 0.5em 0;
+  }
+  & .type {
+    display: none;
+  }
+  & .alternative-contact {
+    margin: 0.5em 0 0.25em 0;
+  }
+  & .non-ascii {
+    margin: 0 0 0 2em;
+  }
+  & div.left {
+    text-align: left;
+  }
+  & div.right {
+    text-align: right;
+  }
+}
+
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+@media (min-width: 500px) {
+  #authors-addresses {
+    & > section {
+      column-count: 2;
+      column-gap: 20px;
+    }
+    & > section > h2 {
+      column-span: all;
+    }
+    /* hack for break-inside: avoid-column */
+    & address {
+      display: inline-block;
+      break-inside: avoid-column;
+    }
+  }
+}
+
+/* Comments */
+.rfcEditorRemove {
+  & p:first-of-type {
+    font-style: italic;
+  }
+}
+.cref {
+  background-color: rgba(249, 232, 105, 0.3);
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+
+@media screen {
+  #toc {
+    & nav {
+      font-family: var(--font-title);
+      font-weight: 360;
+      & > ul { margin-bottom: 2em; }
+      & ul {
+        margin: 0 0 0 4px;
+        & :is(p, li) {
+          margin: 2px 0;
+        }
+      }
+    }
+    & a.toplink {
+      float: right;
+    }
+  }
+}
+@media not screen {
+  #toc a.toplink {
+    display: none;
+  }
+}
+
+
+/* TOC layout for smaller screens */
+@media screen and (max-width: 929px) {
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 1px 0 0 0;
+    margin: 0;
+    border-bottom: 1px solid #ccc;
+    opacity: 0.6;
+    & h2 {
+      margin: 0;
+      padding: 2px 0 2px 6px;
+      padding-right: 1em;
+      font-size: 18px;
+      line-height: 24px;
+      min-width: 190px;
+      text-align: right;
+      background-color: #444;
+      color: white;
+      cursor: pointer;
+      &::before { /* css hamburger */
+        float: right;
+        position: relative;
+        width: 1em;
+        height: 1px;
+        left: -164px;
+        margin: 8px 0 0 0;
+        background: white none repeat scroll 0 0;
+        box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+        content: "";
+      }
+    }
+    & nav {
+      display: none;
+      background-color: var(--background-color);
+      padding: 0.5em 1em 1em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      height: calc(100vh - 48px);
+      border-left: 1px solid #ddd;
+    }
+    &.active {
+      opacity: 1;
+      & nav { display: block; }
+    }
+    /* Make the collapsed ToC header render white on gray also when it's a link */
+    & h2 a,
+    & h2 a:is(:link, :focus, :hover),
+    & a.toplink,
+    & a.toplink:hover {
+      color: white;
+      background-color: #444;
+      text-decoration: none;
+    }
+    & a.toplink {
+      margin: 2px 0.5em 0;
+    }
+  }
+}
+
+/* TOC layout for wide screens */
+@media screen and (min-width: 930px) {
+  body {
+    padding-right: 360px;
+    padding-right: calc(min(180px + 20%, 500px));
+  }
+  #toc {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    right: calc(50vw - 480px);
+    width: 312px;
+    margin: 0;
+    padding: 0;
+    z-index: 1;
+    & h2 {
+      margin: 0;
+      padding: 0.25em 1em 1em 0;
+    }
+    & nav {
+      display: block;
+      height: calc(90vh - 84px);
+      bottom: 0;
+      padding: 0.5em 0 2em;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+    & a.toplink {
+      margin: 8px 0.5em 0;
+    }
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc {
+    page-break-before: always;
+    border-top: none;
+    padding-top: 0;
+  }
+  #n-introduction {
+    page-break-before: always;
+  }
+  figure, pre, .vcard {
+    page-break-inside: avoid;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  :is(h2, h3, h4, h5, h6)+*, dd {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+}
+
+/* Dark mode. */
+@media (prefers-color-scheme: dark) {
+:root {
+  --background-color: #121212;
+  --text-color: #f0f0f0;
+  --title-color: #fff;
+  --link-color: #4da4f0;
+  --highlight-color: #282828;
+  --line-color: #444;
+  --pilcrow-weak: #444;
+  --pilcrow-strong: #666;
+  scrollbar-color: #777 #333;
+}
+}
+
+/* SVG Trick: a prefix match works because only black and white are allowed */
+svg {
+  & :is([stroke="black"], [stroke^="#000"]) {
+    stroke: var(--text-color);
+  }
+  & :is([stroke="white"], [stroke^="#fff"]) {
+    stroke: var(--background-color);
+  }
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
+    fill: var(--text-color);
+  }
+  & :is([fill="white"], [fill^="#fff"]) {
+    fill: var(--background-color);
+  }
+}
+</style>
+
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">ACE WebAuthn Challenge</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Cappalli</td>
+<td class="center">Expires 25 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Web Authorization Protocol</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-cappalli-oauth-ace-webauthn-latest</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-22" class="published">22 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Standards Track</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-25">25 June 2027</time></dd>
+<dt class="label-authors">Author:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">T. Cappalli</div>
+<div class="org">Okta</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">WebAuthn Challenge for the OAuth Authorization Challenge Endpoint</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">This document defines an extension to the OAuth Authorization Challenge Endpoint that allows an authorization server to request authentication of a user using a WebAuthn credential, such as a passkey, and also to request the creation of one for a new or existing user.
+It defines how the authorization server conveys WebAuthn ceremony options to the client, how the client returns the resulting WebAuthn response, and the associated error codes and metadata.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<section class="note rfcEditorRemove" id="section-note.1">
+      <h2 id="name-about-this-document">
+<a href="#name-about-this-document" class="section-name selfRef">About This Document</a>
+      </h2>
+<p id="section-note.1-1">This note is to be removed before publishing as an RFC.<a href="#section-note.1-1" class="pilcrow">¶</a></p>
+<p id="section-note.1-2">
+        The latest revision of this draft can be found at <span><a href="https://timcappalli.github.io/draft-cappalli-oauth-ace-webauthn/draft-cappalli-oauth-ace-webauthn.html">https://timcappalli.github.io/draft-cappalli-oauth-ace-webauthn/draft-cappalli-oauth-ace-webauthn.html</a></span>.
+        Status information for this document may be found at <span><a href="https://datatracker.ietf.org/doc/draft-cappalli-oauth-ace-webauthn/">https://datatracker.ietf.org/doc/draft-cappalli-oauth-ace-webauthn/</a></span>.<a href="#section-note.1-2" class="pilcrow">¶</a></p>
+<p id="section-note.1-3">
+        Discussion of this document takes place on the
+        Web Authorization Protocol Working Group mailing list (<span><a href="mailto:oauth@ietf.org">mailto:oauth@ietf.org</a></span>),
+        which is archived at <span><a href="https://mailarchive.ietf.org/arch/browse/oauth/">https://mailarchive.ietf.org/arch/browse/oauth/</a></span>.
+        Subscribe at <span><a href="https://www.ietf.org/mailman/listinfo/oauth/">https://www.ietf.org/mailman/listinfo/oauth/</a></span>.<a href="#section-note.1-3" class="pilcrow">¶</a></p>
+<p id="section-note.1-4">Source for this draft and an issue tracker can be found at
+        <span><a href="https://github.com/timcappalli/draft-cappalli-oauth-ace-webauthn">https://github.com/timcappalli/draft-cappalli-oauth-ace-webauthn</a></span>.<a href="#section-note.1-4" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 25 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-relationship-to-the-authori" class="internal xref">Relationship to the Authorization Challenge Endpoint</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-conventions-and-definitions" class="internal xref">Conventions and Definitions</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.1">
+                <p id="section-toc.1-1.2.2.1.1" class="keepWithNext"><a href="#section-2.1" class="auto internal xref">2.1</a>.  <a href="#name-terminology" class="internal xref">Terminology</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-protocol-overview" class="internal xref">Protocol Overview</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-requesting-webauthn-options" class="internal xref">Requesting WebAuthn Options</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-requesting-authentication-o" class="internal xref">Requesting Authentication Options</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-requesting-registration-opt" class="internal xref">Requesting Registration Options</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-webauthn-options-response" class="internal xref">WebAuthn Options Response</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-authentication-options" class="internal xref">Authentication Options</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-registration-options" class="internal xref">Registration Options</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-options-in-token-endpoint-r" class="internal xref">Options in Token Endpoint Responses</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-performing-the-webauthn-cer" class="internal xref">Performing the WebAuthn Ceremony</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-submitting-the-webauthn-res" class="internal xref">Submitting the WebAuthn Response</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-authorization-server-proces" class="internal xref">Authorization Server Processing</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.1">
+                <p id="section-toc.1-1.8.2.1.1"><a href="#section-8.1" class="auto internal xref">8.1</a>.  <a href="#name-verifying-an-authentication" class="internal xref">Verifying an Authentication Response</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.2">
+                <p id="section-toc.1-1.8.2.2.1"><a href="#section-8.2" class="auto internal xref">8.2</a>.  <a href="#name-verifying-a-registration-re" class="internal xref">Verifying a Registration Response</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.3">
+                <p id="section-toc.1-1.8.2.3.1"><a href="#section-8.3" class="auto internal xref">8.3</a>.  <a href="#name-challenge-generation-and-bi" class="internal xref">Challenge Generation and Binding</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.4">
+                <p id="section-toc.1-1.8.2.4.1"><a href="#section-8.4" class="auto internal xref">8.4</a>.  <a href="#name-origin-validation" class="internal xref">Origin Validation</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-first-party-and-third-party" class="internal xref">First-Party and Third-Party Clients</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.1">
+                <p id="section-toc.1-1.9.2.1.1"><a href="#section-9.1" class="auto internal xref">9.1</a>.  <a href="#name-requirements-for-all-client" class="internal xref">Requirements for All Clients</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.2">
+                <p id="section-toc.1-1.9.2.2.1"><a href="#section-9.2" class="auto internal xref">9.2</a>.  <a href="#name-additional-requirements-for" class="internal xref">Additional Requirements for Third-Party Clients</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.3">
+                <p id="section-toc.1-1.9.2.3.1"><a href="#section-9.3" class="auto internal xref">9.3</a>.  <a href="#name-additional-requirements-for-" class="internal xref">Additional Requirements for Platform Clients</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-error-responses" class="internal xref">Error Responses</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1">
+                <p id="section-toc.1-1.10.2.1.1"><a href="#section-10.1" class="auto internal xref">10.1</a>.  <a href="#name-error-codes" class="internal xref">Error Codes</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-authorization-server-metada" class="internal xref">Authorization Server Metadata</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.1">
+                <p id="section-toc.1-1.12.2.1.1"><a href="#section-12.1" class="auto internal xref">12.1</a>.  <a href="#name-phishing-resistance" class="internal xref">Phishing Resistance</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.2">
+                <p id="section-toc.1-1.12.2.2.1"><a href="#section-12.2" class="auto internal xref">12.2</a>.  <a href="#name-platform-association" class="internal xref">Platform Association</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.3">
+                <p id="section-toc.1-1.12.2.3.1"><a href="#section-12.3" class="auto internal xref">12.3</a>.  <a href="#name-third-party-clients" class="internal xref">Third-Party Clients</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.3.2.1">
+                    <p id="section-toc.1-1.12.2.3.2.1.1"><a href="#section-12.3.1" class="auto internal xref">12.3.1</a>.  <a href="#name-client-impersonation-and-se" class="internal xref">Client Impersonation and Session Binding</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.3.2.2">
+                    <p id="section-toc.1-1.12.2.3.2.2.1"><a href="#section-12.3.2" class="auto internal xref">12.3.2</a>.  <a href="#name-consent" class="internal xref">Consent</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.3.2.3">
+                    <p id="section-toc.1-1.12.2.3.2.3.1"><a href="#section-12.3.3" class="auto internal xref">12.3.3</a>.  <a href="#name-forwarding-and-relay" class="internal xref">Forwarding and Relay</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.3.2.4">
+                    <p id="section-toc.1-1.12.2.3.2.4.1"><a href="#section-12.3.4" class="auto internal xref">12.3.4</a>.  <a href="#name-platform-clients" class="internal xref">Platform Clients</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.3.2.5">
+                    <p id="section-toc.1-1.12.2.3.2.5.1"><a href="#section-12.3.5" class="auto internal xref">12.3.5</a>.  <a href="#name-extensions" class="internal xref">Extensions</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.4">
+                <p id="section-toc.1-1.12.2.4.1"><a href="#section-12.4" class="auto internal xref">12.4</a>.  <a href="#name-challenge-replay-and-sessio" class="internal xref">Challenge Replay and Session Binding</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.5">
+                <p id="section-toc.1-1.12.2.5.1"><a href="#section-12.5" class="auto internal xref">12.5</a>.  <a href="#name-registration-and-account-ta" class="internal xref">Registration and Account Takeover</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.6">
+                <p id="section-toc.1-1.12.2.6.1"><a href="#section-12.6" class="auto internal xref">12.6</a>.  <a href="#name-downgrade" class="internal xref">Downgrade</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#section-13" class="auto internal xref">13</a>. <a href="#name-privacy-considerations" class="internal xref">Privacy Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.1">
+                <p id="section-toc.1-1.13.2.1.1"><a href="#section-13.1" class="auto internal xref">13.1</a>.  <a href="#name-user-and-credential-enumera" class="internal xref">User and Credential Enumeration</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13.2.2">
+                <p id="section-toc.1-1.13.2.2.1"><a href="#section-13.2" class="auto internal xref">13.2</a>.  <a href="#name-third-party-clients-2" class="internal xref">Third-Party Clients</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#section-14" class="auto internal xref">14</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14.2.1">
+                <p id="section-toc.1-1.14.2.1.1"><a href="#section-14.1" class="auto internal xref">14.1</a>.  <a href="#name-oauth-parameters-registrati" class="internal xref">OAuth Parameters Registration</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14.2.2">
+                <p id="section-toc.1-1.14.2.2.1"><a href="#section-14.2" class="auto internal xref">14.2</a>.  <a href="#name-oauth-extensions-error-regi" class="internal xref">OAuth Extensions Error Registration</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14.2.3">
+                <p id="section-toc.1-1.14.2.3.1"><a href="#section-14.3" class="auto internal xref">14.3</a>.  <a href="#name-oauth-authorization-server-" class="internal xref">OAuth Authorization Server Metadata Registration</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#section-15" class="auto internal xref">15</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15.2.1">
+                <p id="section-toc.1-1.15.2.1.1"><a href="#section-15.1" class="auto internal xref">15.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15.2.2">
+                <p id="section-toc.1-1.15.2.2.1"><a href="#section-15.2" class="auto internal xref">15.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
+            <p id="section-toc.1-1.16.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-example-flows" class="internal xref">Example Flows</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16.2.1">
+                <p id="section-toc.1-1.16.2.1.1"><a href="#appendix-A.1" class="auto internal xref">A.1</a>.  <a href="#name-passkey-autofill-no-identif" class="internal xref">Passkey Autofill (No Identifier)</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16.2.2">
+                <p id="section-toc.1-1.16.2.2.1"><a href="#appendix-A.2" class="auto internal xref">A.2</a>.  <a href="#name-username-first" class="internal xref">Username First</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16.2.3">
+                <p id="section-toc.1-1.16.2.3.1"><a href="#appendix-A.3" class="auto internal xref">A.3</a>.  <a href="#name-passkey-upgrade-after-one-t" class="internal xref">Passkey Upgrade after One-Time Code</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16.2.4">
+                <p id="section-toc.1-1.16.2.4.1"><a href="#appendix-A.4" class="auto internal xref">A.4</a>.  <a href="#name-step-up-authentication" class="internal xref">Step-Up Authentication</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16.2.5">
+                <p id="section-toc.1-1.16.2.5.1"><a href="#appendix-A.5" class="auto internal xref">A.5</a>.  <a href="#name-re-authentication-on-refres" class="internal xref">Re-authentication on Refresh</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16.2.6">
+                <p id="section-toc.1-1.16.2.6.1"><a href="#appendix-A.6" class="auto internal xref">A.6</a>.  <a href="#name-third-party-client" class="internal xref">Third-Party Client</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16.2.7">
+                <p id="section-toc.1-1.16.2.7.1"><a href="#appendix-A.7" class="auto internal xref">A.7</a>.  <a href="#name-platform-client-acting-for-" class="internal xref">Platform Client Acting for an Application</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
+            <p id="section-toc.1-1.17.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-platform-api-mapping" class="internal xref">Platform API Mapping</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18">
+            <p id="section-toc.1-1.18.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-open-issues" class="internal xref">Open Issues</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.19">
+            <p id="section-toc.1-1.19.1"><a href="#appendix-D" class="auto internal xref">Appendix D</a>.  <a href="#name-document-history" class="internal xref">Document History</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.20">
+            <p id="section-toc.1-1.20.1"><a href="#appendix-E" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.21">
+            <p id="section-toc.1-1.21.1"><a href="#appendix-F" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="introduction">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">The OAuth Authorization Challenge Endpoint <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> allows a client to drive the user authentication experience natively, by exchanging a series of requests and responses with the authorization server until an authorization code is issued.
+The base specification intentionally leaves the specific authentication challenges, and the request and response parameters used to carry them, to profiles and extensions.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">Web Authentication <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span> is the W3C API through which applications use public key credentials, including passkeys, to authenticate users in a phishing-resistant manner.
+Native application platforms expose equivalent APIs (for example, <span>[<a href="#ANDROID-CREDMAN" class="cite xref">ANDROID-CREDMAN</a>]</span> and <span>[<a href="#APPLE-PASSKEYS" class="cite xref">APPLE-PASSKEYS</a>]</span>) that accept and produce data structures that are compatible with, or equivalent to, those defined by <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">This document defines a WebAuthn challenge for the Authorization Challenge Endpoint.
+Using this extension:<a href="#section-1-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-4.1">
+          <p id="section-1-4.1.1">the authorization server acts as the WebAuthn Relying Party;<a href="#section-1-4.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-4.2">
+          <p id="section-1-4.2.1">the authorization server conveys WebAuthn ceremony options to the client within the Authorization Challenge Endpoint's existing error-response model, either on its own initiative or at the client's request;<a href="#section-1-4.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-4.3">
+          <p id="section-1-4.3.1">the client invokes the platform's WebAuthn API, and returns the resulting credential to the Authorization Challenge Endpoint; and<a href="#section-1-4.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-1-4.4">
+          <p id="section-1-4.4.1">the authorization server verifies the response and continues the authorization flow, ultimately issuing an authorization code.<a href="#section-1-4.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-1-5">Both the authentication ceremony (asserting an existing credential) and the registration ceremony (creating a new credential) are supported.<a href="#section-1-5" class="pilcrow">¶</a></p>
+<p id="section-1-6">This extension can be used by both first-party and third-party clients.
+Because a WebAuthn credential is scoped to the Relying Party, and the platform decides which applications can use it, the two cases have different security and privacy properties.
+<a href="#client-types" class="auto internal xref">Section 9</a> defines the requirements for each, and <a href="#security" class="auto internal xref">Section 12</a> and <a href="#privacy" class="auto internal xref">Section 13</a> discuss the differences.<a href="#section-1-6" class="pilcrow">¶</a></p>
+<div id="relationship-to-the-authorization-challenge-endpoint">
+<section id="section-1.1">
+        <h3 id="name-relationship-to-the-authori">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-relationship-to-the-authori" class="section-name selfRef">Relationship to the Authorization Challenge Endpoint</a>
+        </h3>
+<p id="section-1.1-1">This document extends <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> and does not change its processing model.
+In particular:<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1.1-2.1">
+            <p id="section-1.1-2.1.1">The Authorization Challenge Endpoint continues to respond with either an authorization code or an error response.
+WebAuthn ceremony options are conveyed as additional members of an <code>insufficient_authorization</code> error response (<a href="#options-response" class="auto internal xref">Section 5</a>).<a href="#section-1.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.1-2.2">
+            <p id="section-1.1-2.2.1">WebAuthn ceremony state is bound to the <code>auth_session</code> defined by <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>.<a href="#section-1.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-1.1-2.3">
+            <p id="section-1.1-2.3.1">All requirements of <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>, including those that apply to first-party and third-party clients, continue to apply.<a href="#section-1.1-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-1.1-3">Editor's Note: <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> is being renamed from "OAuth 2.0 for First-Party Applications" (draft-ietf-oauth-first-party-apps) to "OAuth Authorization Challenge Endpoint".
+It is also expected to be generalized from first-party clients to both first-party and third-party clients, similar to Interactive Authorization in <span>[<a href="#OPENID4VCI" class="cite xref">OPENID4VCI</a>]</span>.
+This document anticipates that change.
+Its references and terminology will be updated once the revised draft is published.<a href="#section-1.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="conventions-and-definitions">
+<section id="section-2">
+      <h2 id="name-conventions-and-definitions">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-conventions-and-definitions" class="section-name selfRef">Conventions and Definitions</a>
+      </h2>
+<p id="section-2-1">The key words "<span class="bcp14">MUST</span>", "<span class="bcp14">MUST NOT</span>", "<span class="bcp14">REQUIRED</span>", "<span class="bcp14">SHALL</span>", "<span class="bcp14">SHALL NOT</span>", "<span class="bcp14">SHOULD</span>", "<span class="bcp14">SHOULD NOT</span>", "<span class="bcp14">RECOMMENDED</span>", "<span class="bcp14">NOT RECOMMENDED</span>",
+"<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
+described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
+appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<div id="terminology">
+<section id="section-2.1">
+        <h3 id="name-terminology">
+<a href="#section-2.1" class="section-number selfRef">2.1. </a><a href="#name-terminology" class="section-name selfRef">Terminology</a>
+        </h3>
+<p id="section-2.1-1">This specification uses the terms "Access Token", "Authorization Code", "Authorization Server", "Client", and "Token Endpoint" defined by <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>, and the terms "Authorization Challenge Endpoint", "Authorization Challenge Request", and "auth session" defined by <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>.<a href="#section-2.1-1" class="pilcrow">¶</a></p>
+<p id="section-2.1-2">This specification uses the terms "Relying Party", "Relying Party Identifier" (RP ID), "Public Key Credential", "Discoverable Credential", "Authentication Ceremony", "Registration Ceremony", "User Verification", "Client Data", "Authenticator Data", and "User Handle" defined by <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>.<a href="#section-2.1-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-2.1-3">
+          <dt id="section-2.1-3.1">First-Party Client:</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-3.2">
+            <p id="section-2.1-3.2.1">A client controlled by the same entity as the authorization server, which users understand as belonging to that entity.<a href="#section-2.1-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-2.1-3.3">Third-Party Client:</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-3.4">
+            <p id="section-2.1-3.4.1">Any client that is not a first-party client.<a href="#section-2.1-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-2.1-3.5">Platform Association:</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-3.6">
+            <p id="section-2.1-3.6.1">A mechanism through which a Relying Party declares which native applications the platform allows to request WebAuthn ceremonies for its RP ID.
+Examples include <span>[<a href="#ANDROID-DAL" class="cite xref">ANDROID-DAL</a>]</span> and <span>[<a href="#APPLE-ASSOC-DOMAINS" class="cite xref">APPLE-ASSOC-DOMAINS</a>]</span>.<a href="#section-2.1-3.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-2.1-3.7">Privileged Caller:</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-3.8">
+            <p id="section-2.1-3.8.1">An application or platform component that the platform allows to request WebAuthn ceremonies for any RP ID, and to supply the origin or client data itself.
+Examples include web browsers, credential managers, and platform components that act on behalf of other applications.<a href="#section-2.1-3.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-2.1-3.9">Platform Client:</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-3.10">
+            <p id="section-2.1-3.10.1">A client that is part of the platform itself, such as an operating system service, and that performs an authorization flow on behalf of the user or of another application in a context the platform trusts.
+A platform client is typically a privileged caller.<a href="#section-2.1-3.10.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-2.1-3.11">Passkey:</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-3.12">
+            <p id="section-2.1-3.12.1">A discoverable WebAuthn credential.
+This extension is not limited to passkeys; non-discoverable WebAuthn credentials can also be used.<a href="#section-2.1-3.12.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-2.1-3.13">Platform WebAuthn API:</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-3.14">
+            <p id="section-2.1-3.14.1">The API through which the client requests a WebAuthn ceremony.
+For a client running in a web browser this is the API defined by <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>.
+For a native client this is the operating system's equivalent API.<a href="#section-2.1-3.14.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-2.1-3.15">JSON-serialized types:</dt>
+          <dd style="margin-left: 1.5em" id="section-2.1-3.16">
+            <p id="section-2.1-3.16.1">This document refers to the following JSON-compatible dictionaries defined by <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>: <code>PublicKeyCredentialRequestOptionsJSON</code>, <code>PublicKeyCredentialCreationOptionsJSON</code>, <code>AuthenticationResponseJSON</code>, and <code>RegistrationResponseJSON</code>.
+In these dictionaries, binary values are represented as base64url-encoded strings without padding.<a href="#section-2.1-3.16.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="protocol-overview">
+<section id="section-3">
+      <h2 id="name-protocol-overview">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-protocol-overview" class="section-name selfRef">Protocol Overview</a>
+      </h2>
+<span id="name-webauthn-challenge-flow"></span><div id="fig-flow">
+<figure id="figure-1">
+        <div class="alignLeft art-ascii-art art-text artwork" id="section-3-1.1">
+<pre>
++----------+        +----------+        +-----------------------+
+| Platform |        |          |        | Authorization Server  |
+| WebAuthn |        |  Client  |        |  (WebAuthn Relying    |
+|   API    |        |          |        |   Party)              |
++----------+        +----------+        +-----------------------+
+     |                    |                        |
+     |                    |-(A) Authz Challenge    |
+     |                    |    Request -----------&gt;|
+     |                    |                        |
+     |                    |&lt;-(B) 403 insufficient_ |
+     |                    |    authorization, with |
+     |                    |    auth_session and    |
+     |                    |    WebAuthn options ---|
+     |                    |                        |
+     |&lt;-(C) get() or      |                        |
+     |    create() -------|                        |
+     |                    |                        |
+     | (user verification)|                        |
+     |                    |                        |
+     |-(D) WebAuthn -----&gt;|                        |
+     |    response        |                        |
+     |                    |-(E) Authz Challenge    |
+     |                    |    Request with        |
+     |                    |    auth_session and    |
+     |                    |    webauthn_response -&gt;|
+     |                    |                        |
+     |                    |&lt;-(F) authorization_    |
+     |                    |    code, or a further  |
+     |                    |    challenge ----------|
+     |                    |                        |
+</pre>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-webauthn-challenge-flow" class="selfRef">WebAuthn Challenge Flow</a>
+        </figcaption></figure>
+</div>
+<span class="break"></span><dl class="dlParallel" id="section-3-2">
+        <dt id="section-3-2.1">(A)</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.2">
+          <p id="section-3-2.2.1">The client sends an Authorization Challenge Request as defined in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>.
+The client <span class="bcp14">MAY</span> include the <code>webauthn_options_request</code> parameter (<a href="#options-request" class="auto internal xref">Section 4</a>) to ask for WebAuthn options, for example to start a passkey autofill experience before the user has entered an identifier.<a href="#section-3-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.3">(B)</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.4">
+          <p id="section-3-2.4.1">The authorization server determines that a WebAuthn ceremony is required or acceptable.
+It generates a challenge, associates it with an <code>auth_session</code>, and returns an <code>insufficient_authorization</code> error response containing the WebAuthn options (<a href="#options-response" class="auto internal xref">Section 5</a>).<a href="#section-3-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.5">(C)</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.6">
+          <p id="section-3-2.6.1">The client passes the options to the platform WebAuthn API (<a href="#client-ceremony" class="auto internal xref">Section 6</a>).<a href="#section-3-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.7">(D)</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.8">
+          <p id="section-3-2.8.1">The platform, together with an authenticator, performs the ceremony, including any user verification, and returns a public key credential to the client.<a href="#section-3-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.9">(E)</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.10">
+          <p id="section-3-2.10.1">The client serializes the credential and sends it to the Authorization Challenge Endpoint in the <code>webauthn_response</code> parameter, along with the <code>auth_session</code> (<a href="#webauthn-response" class="auto internal xref">Section 7</a>).<a href="#section-3-2.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-3-2.11">(F)</dt>
+        <dd style="margin-left: 1.5em" id="section-3-2.12">
+          <p id="section-3-2.12.1">The authorization server verifies the response (<a href="#as-processing" class="auto internal xref">Section 8</a>).
+It then either issues an authorization code, or responds with a further challenge, as defined by <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>.
+The client exchanges the authorization code at the token endpoint as defined in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>.<a href="#section-3-2.12.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="options-request">
+<section id="section-4">
+      <h2 id="name-requesting-webauthn-options">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-requesting-webauthn-options" class="section-name selfRef">Requesting WebAuthn Options</a>
+      </h2>
+<p id="section-4-1">An authorization server can return WebAuthn options whenever its policy determines that a WebAuthn ceremony is appropriate (<a href="#options-response" class="auto internal xref">Section 5</a>).
+A client can also explicitly request WebAuthn options by including the following parameter in an Authorization Challenge Request:<a href="#section-4-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-4-2">
+        <dt id="section-4-2.1">"webauthn_options_request":</dt>
+        <dd style="margin-left: 1.5em" id="section-4-2.2">
+          <p id="section-4-2.2.1"><span class="bcp14">OPTIONAL</span>.
+The WebAuthn ceremony for which the client requests options.
+The value <span class="bcp14">MUST</span> be one of:<a href="#section-4-2.2.1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4-2.2.2.1">
+              <p id="section-4-2.2.2.1.1"><code>get</code>: request options for an authentication ceremony.<a href="#section-4-2.2.2.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-4-2.2.2.2">
+              <p id="section-4-2.2.2.2.1"><code>create</code>: request options for a registration ceremony.<a href="#section-4-2.2.2.2.1" class="pilcrow">¶</a></p>
+</li>
+          </ul>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-4-3">The <code>webauthn_options_request</code> parameter is a request, not a directive.
+The authorization server decides, according to its own policy, whether to return WebAuthn options, return options for a different ceremony, require a different challenge, or respond with any other response defined by <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>, such as <code>redirect_to_web</code>.<a href="#section-4-3" class="pilcrow">¶</a></p>
+<p id="section-4-4">A client <span class="bcp14">MUST NOT</span> include both <code>webauthn_options_request</code> and <code>webauthn_response</code> (<a href="#webauthn-response" class="auto internal xref">Section 7</a>) in the same request.<a href="#section-4-4" class="pilcrow">¶</a></p>
+<div id="requesting-authentication-options">
+<section id="section-4.1">
+        <h3 id="name-requesting-authentication-o">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-requesting-authentication-o" class="section-name selfRef">Requesting Authentication Options</a>
+        </h3>
+<p id="section-4.1-1">A client typically requests authentication options:<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.1-2.1">
+            <p id="section-4.1-2.1.1">at the start of a sign-in experience, to offer passkey autofill (WebAuthn conditional mediation) or a "sign in with a passkey" option before the user has provided an identifier; or<a href="#section-4.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-2.2">
+            <p id="section-4.1-2.2.1">after providing a user identifier (for example, using the <code>login_hint</code> parameter), to request options for that user's credentials.<a href="#section-4.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-4.1-3">When the request does not identify a user, the authorization server <span class="bcp14">SHOULD</span> return options suitable for discoverable credentials, that is, with an empty or absent <code>allowCredentials</code> member.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="requesting-registration-options">
+<section id="section-4.2">
+        <h3 id="name-requesting-registration-opt">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-requesting-registration-opt" class="section-name selfRef">Requesting Registration Options</a>
+        </h3>
+<p id="section-4.2-1">A client typically requests registration options to offer the user the ability to create a passkey, for example after the user has signed in with another method, or during account sign-up.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2-2">The authorization server <span class="bcp14">MUST NOT</span> return registration options unless the request includes an <code>auth_session</code> that is associated with a user account and that satisfies the authorization server's policy for adding a credential to that account (for example, the user has recently authenticated, or the account is being created in the current session).
+If this condition is not met, the authorization server <span class="bcp14">MUST NOT</span> return registration options, and <span class="bcp14">SHOULD</span> instead respond as it would to a request without <code>webauthn_options_request</code>.<a href="#section-4.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="options-response">
+<section id="section-5">
+      <h2 id="name-webauthn-options-response">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-webauthn-options-response" class="section-name selfRef">WebAuthn Options Response</a>
+      </h2>
+<p id="section-5-1">To request that the client perform a WebAuthn ceremony, the authorization server responds with an error response as defined in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>, using the <code>insufficient_authorization</code> error code and HTTP 403 (Forbidden) status code, and including exactly one of the following members:<a href="#section-5-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-5-2">
+        <dt id="section-5-2.1">"webauthn_get_options":</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.2">
+          <p id="section-5-2.2.1">A JSON object containing the options for an authentication ceremony.
+The object <span class="bcp14">MUST</span> conform to <code>PublicKeyCredentialRequestOptionsJSON</code> as defined in <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>, with the additional requirements in <a href="#get-options" class="auto internal xref">Section 5.1</a>.<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-2.3">"webauthn_create_options":</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.4">
+          <p id="section-5-2.4.1">A JSON object containing the options for a registration ceremony.
+The object <span class="bcp14">MUST</span> conform to <code>PublicKeyCredentialCreationOptionsJSON</code> as defined in <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>, with the additional requirements in <a href="#create-options" class="auto internal xref">Section 5.2</a>.<a href="#section-5-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-5-3">The response <span class="bcp14">MUST</span> also include an <code>auth_session</code>.
+The authorization server <span class="bcp14">MUST</span> associate the challenge contained in the options with that <code>auth_session</code> (see <a href="#challenge-binding" class="auto internal xref">Section 8.3</a>).<a href="#section-5-3" class="pilcrow">¶</a></p>
+<p id="section-5-4">The response <span class="bcp14">MAY</span> include other members defined by the authorization server or by other extensions, for example to offer the user a choice between a WebAuthn ceremony and another authentication method.
+A client that does not support, or chooses not to perform, the WebAuthn ceremony <span class="bcp14">MAY</span> proceed with any other challenge the response offers.<a href="#section-5-4" class="pilcrow">¶</a></p>
+<p id="section-5-5">The authorization server <span class="bcp14">SHOULD</span> only return WebAuthn options to clients that it knows support this extension.
+How the authorization server determines this (for example, through client registration, or because the client previously sent a parameter defined by this extension) is out of scope for this specification.<a href="#section-5-5" class="pilcrow">¶</a></p>
+<p id="section-5-6">An example response containing authentication options:<a href="#section-5-6" class="pilcrow">¶</a></p>
+<div class="lang-http-message sourcecode" id="section-5-7">
+<pre>
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "error": "insufficient_authorization",
+  "auth_session": "ce6772f5e07bc8361572f",
+  "webauthn_get_options": {
+    "challenge": "oSq6Y4KSsD75ZcNS1J3m-22idop9K2xQTSiPhoF_XFQ",
+    "timeout": 300000,
+    "rpId": "login.example.com",
+    "allowCredentials": [],
+    "userVerification": "required"
+  }
+}
+</pre><a href="#section-5-7" class="pilcrow">¶</a>
+</div>
+<div id="get-options">
+<section id="section-5.1">
+        <h3 id="name-authentication-options">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-authentication-options" class="section-name selfRef">Authentication Options</a>
+        </h3>
+<p id="section-5.1-1">In addition to the requirements of <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span> for <code>PublicKeyCredentialRequestOptionsJSON</code>:<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.1-2.1">
+            <p id="section-5.1-2.1.1">The <code>challenge</code> member <span class="bcp14">MUST</span> be generated by the authorization server as described in <a href="#challenge-binding" class="auto internal xref">Section 8.3</a>.<a href="#section-5.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-2.2">
+            <p id="section-5.1-2.2.1">The <code>rpId</code> member <span class="bcp14">MUST</span> be present.
+A web browser can derive a default RP ID from the calling origin, but native platform WebAuthn APIs require the RP ID to be supplied explicitly.<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.1-2.3">
+            <p id="section-5.1-2.3.1">The <code>userVerification</code> member <span class="bcp14">SHOULD</span> be present.
+If the authorization server requires user verification (for example, to satisfy requested <code>acr_values</code> as described in <span>[<a href="#RFC9470" class="cite xref">RFC9470</a>]</span>), it <span class="bcp14">MUST</span> be set to <code>required</code>.<a href="#section-5.1-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+<div id="create-options">
+<section id="section-5.2">
+        <h3 id="name-registration-options">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-registration-options" class="section-name selfRef">Registration Options</a>
+        </h3>
+<p id="section-5.2-1">In addition to the requirements of <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span> for <code>PublicKeyCredentialCreationOptionsJSON</code>:<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-5.2-2.1">
+            <p id="section-5.2-2.1.1">The <code>challenge</code> member <span class="bcp14">MUST</span> be generated by the authorization server as described in <a href="#challenge-binding" class="auto internal xref">Section 8.3</a>.<a href="#section-5.2-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.2-2.2">
+            <p id="section-5.2-2.2.1">The <code>id</code> member of the <code>rp</code> object <span class="bcp14">MUST</span> be present, for the same reason as <code>rpId</code> in <a href="#get-options" class="auto internal xref">Section 5.1</a>.<a href="#section-5.2-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.2-2.3">
+            <p id="section-5.2-2.3.1">The <code>user</code> object <span class="bcp14">MUST</span> describe the user account associated with the <code>auth_session</code>.
+The <code>id</code> member of the <code>user</code> object <span class="bcp14">MUST</span> be the authorization server's user handle for that account, and <span class="bcp14">MUST NOT</span> contain personally identifying information, as required by <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>.<a href="#section-5.2-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.2-2.4">
+            <p id="section-5.2-2.4.1">The <code>excludeCredentials</code> member <span class="bcp14">SHOULD</span> list the credentials already registered for the account with the same RP ID, to prevent the user from registering duplicate credentials on the same authenticator.<a href="#section-5.2-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+<div id="options-in-token-endpoint-responses">
+<section id="section-5.3">
+        <h3 id="name-options-in-token-endpoint-r">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-options-in-token-endpoint-r" class="section-name selfRef">Options in Token Endpoint Responses</a>
+        </h3>
+<p id="section-5.3-1"><span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> allows the token endpoint to respond to a token request, such as a refresh token request, with an <code>insufficient_authorization</code> error and an <code>auth_session</code>.
+The authorization server <span class="bcp14">MAY</span> include <code>webauthn_get_options</code> in such a response, under the same requirements as in <a href="#options-response" class="auto internal xref">Section 5</a>.
+The client then continues at the Authorization Challenge Endpoint as described in <a href="#webauthn-response" class="auto internal xref">Section 7</a>.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="client-ceremony">
+<section id="section-6">
+      <h2 id="name-performing-the-webauthn-cer">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-performing-the-webauthn-cer" class="section-name selfRef">Performing the WebAuthn Ceremony</a>
+      </h2>
+<p id="section-6-1">On receiving WebAuthn options, the client invokes the platform WebAuthn API, using <code>webauthn_get_options</code> for an authentication ceremony or <code>webauthn_create_options</code> for a registration ceremony.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<p id="section-6-2">The client <span class="bcp14">MUST NOT</span> modify the <code>challenge</code>, <code>rpId</code>, <code>rp</code>, <code>user</code>, <code>allowCredentials</code>, or <code>excludeCredentials</code> members.
+The client <span class="bcp14">MAY</span> omit members, such as <code>hints</code> or <code>extensions</code>, that the platform WebAuthn API does not support.<a href="#section-6-2" class="pilcrow">¶</a></p>
+<p id="section-6-3">The client <span class="bcp14">MAY</span> perform an authentication ceremony using conditional mediation (passkey autofill), if the platform supports it.
+In that case, if the user instead proceeds with another sign-in method, the client <span class="bcp14">SHOULD</span> abort the pending WebAuthn request and continue with the same <code>auth_session</code>.<a href="#section-6-3" class="pilcrow">¶</a></p>
+<p id="section-6-4">If the ceremony fails or the user cancels it, the client <span class="bcp14">MAY</span> continue the flow with another challenge offered by the authorization server, or <span class="bcp14">MAY</span> send a new Authorization Challenge Request.
+This specification does not define a way to report WebAuthn client errors to the authorization server.<a href="#section-6-4" class="pilcrow">¶</a></p>
+<p id="section-6-5"><a href="#platform-mapping" class="auto internal xref">Appendix B</a> gives non-normative guidance on mapping the options and responses to common platform WebAuthn APIs.<a href="#section-6-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="webauthn-response">
+<section id="section-7">
+      <h2 id="name-submitting-the-webauthn-res">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-submitting-the-webauthn-res" class="section-name selfRef">Submitting the WebAuthn Response</a>
+      </h2>
+<p id="section-7-1">After a successful ceremony, the client sends an Authorization Challenge Request to the Authorization Challenge Endpoint including the following parameters:<a href="#section-7-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-7-2">
+        <dt id="section-7-2.1">"auth_session":</dt>
+        <dd style="margin-left: 1.5em" id="section-7-2.2">
+          <p id="section-7-2.2.1"><span class="bcp14">REQUIRED</span>.
+The <code>auth_session</code> value received with the WebAuthn options, or any later <code>auth_session</code> value the client has received for the same flow, as described in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>.<a href="#section-7-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-7-2.3">"webauthn_response":</dt>
+        <dd style="margin-left: 1.5em" id="section-7-2.4">
+          <p id="section-7-2.4.1"><span class="bcp14">REQUIRED</span>.
+The public key credential returned by the platform WebAuthn API, serialized as a JSON <span>[<a href="#RFC8259" class="cite xref">RFC8259</a>]</span> text.
+For an authentication ceremony the value <span class="bcp14">MUST</span> be an <code>AuthenticationResponseJSON</code> object, and for a registration ceremony a <code>RegistrationResponseJSON</code> object, as defined in <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>.<a href="#section-7-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-7-3">The <code>webauthn_response</code> value is a JSON text carried directly as the value of a form parameter, using the <code>application/x-www-form-urlencoded</code> encoding required by <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>.
+It is not otherwise encoded.
+A client running in a web browser can obtain this value by calling <code>JSON.stringify()</code> on the <code>PublicKeyCredential</code> object, which invokes its <code>toJSON()</code> method.<a href="#section-7-3" class="pilcrow">¶</a></p>
+<p id="section-7-4">The client <span class="bcp14">MUST NOT</span> include <code>webauthn_options_request</code> in the same request.<a href="#section-7-4" class="pilcrow">¶</a></p>
+<p id="section-7-5">For example (with line breaks for display purposes only):<a href="#section-7-5" class="pilcrow">¶</a></p>
+<div class="lang-http-message sourcecode" id="section-7-6">
+<pre>
+POST /authorize-challenge HTTP/1.1
+Host: server.example.com
+Content-Type: application/x-www-form-urlencoded
+
+auth_session=ce6772f5e07bc8361572f
+&amp;webauthn_response=%7B%22id%22%3A%229UDr4rkPvXprc7IJzhsZYw3LrvnF9
+jPGaFVhrB2FrrU%22%2C%22rawId%22%3A%229UDr4rkPvXprc7IJzhsZYw3Lrvn
+F9jPGaFVhrB2FrrU%22%2C%22type%22%3A%22public-key%22%2C%22respons
+e%22%3A%7B%22clientDataJSON%22%3A%22eyJ0eXBlIjoid2ViYXV0aG4uZ2V0
+IiwiY2hhbGxlbmdlIjoib1NxNlk0S1NzRDc1WmNOUzFKM20tMjJpZG9wOUsyeFFU
+U2lQaG9GX1hGUSIsIm9yaWdpbiI6Imh0dHBzOi8vbG9naW4uZXhhbXBsZS5jb20i
+fQ%22%2C%22authenticatorData%22%3A%22DGygg5w6VoNVeDP2GKJVZmXfKgi
+JZHh9U4ULStTTvtwdAAAAAA%22%2C%22signature%22%3A%22MEUCIQD8mtBeXo
+A-W1POuEZT_UWnpXerZz-JuzCTx3VAlo-tDAIgeid-0pDErnlqMvUUPw5boWpJ2z
+iET8Y9NH8MzLGTt8k%22%2C%22userHandle%22%3A%228nbqw0ttHkw07bukxPB
+gza7kZy-D1si11SCIWl38VMY%22%7D%2C%22authenticatorAttachment%22%3
+A%22platform%22%2C%22clientExtensionResults%22%3A%7B%7D%7D
+</pre><a href="#section-7-6" class="pilcrow">¶</a>
+</div>
+<p id="section-7-7">The value of the <code>webauthn_response</code> parameter, decoded, is shown below (with long lines folded per <span>[<a href="#RFC8792" class="cite xref">RFC8792</a>]</span>):<a href="#section-7-7" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-7-8">
+<pre>
+{
+  "id": "9UDr4rkPvXprc7IJzhsZYw3LrvnF9jPGaFVhrB2FrrU",
+  "rawId": "9UDr4rkPvXprc7IJzhsZYw3LrvnF9jPGaFVhrB2FrrU",
+  "type": "public-key",
+  "response": {
+    "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlI\
+      joib1NxNlk0S1NzRDc1WmNOUzFKM20tMjJpZG9wOUsyeFFUU2lQaG9GX1hGUSI\
+      sIm9yaWdpbiI6Imh0dHBzOi8vbG9naW4uZXhhbXBsZS5jb20ifQ",
+    "authenticatorData": "DGygg5w6VoNVeDP2GKJVZmXfKgiJZHh9U4ULStTTvt\
+      wdAAAAAA",
+    "signature": "MEUCIQD8mtBeXoA-W1POuEZT_UWnpXerZz-JuzCTx3VAlo-tDA\
+      Igeid-0pDErnlqMvUUPw5boWpJ2ziET8Y9NH8MzLGTt8k",
+    "userHandle": "8nbqw0ttHkw07bukxPBgza7kZy-D1si11SCIWl38VMY"
+  },
+  "authenticatorAttachment": "platform",
+  "clientExtensionResults": {}
+}
+</pre><a href="#section-7-8" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="as-processing">
+<section id="section-8">
+      <h2 id="name-authorization-server-proces">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-authorization-server-proces" class="section-name selfRef">Authorization Server Processing</a>
+      </h2>
+<p id="section-8-1">On receiving an Authorization Challenge Request containing <code>webauthn_response</code>, the authorization server <span class="bcp14">MUST</span>:<a href="#section-8-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-8-2">
+<li id="section-8-2.1">
+          <p id="section-8-2.1.1">Validate the <code>auth_session</code> as described in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>, and reject the request if the <code>auth_session</code> has no outstanding WebAuthn challenge.<a href="#section-8-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-8-2.2">
+          <p id="section-8-2.2.1">Parse the <code>webauthn_response</code> value as a JSON object.
+If it cannot be parsed, or does not conform to the JSON-serialized type for the outstanding ceremony, reject the request with the <code>invalid_webauthn_response</code> error code (<a href="#error-codes" class="auto internal xref">Section 10.1</a>).<a href="#section-8-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-8-2.3">
+          <p id="section-8-2.3.1">Verify the response as described in <a href="#as-authn" class="auto internal xref">Section 8.1</a> or <a href="#as-registration" class="auto internal xref">Section 8.2</a>, using the challenge associated with the <code>auth_session</code> as the expected challenge.<a href="#section-8-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="section-8-2.4">
+          <p id="section-8-2.4.1">Invalidate the challenge, whether or not verification succeeded (see <a href="#challenge-binding" class="auto internal xref">Section 8.3</a>).<a href="#section-8-2.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ol>
+<p id="section-8-3">If verification succeeds, the authorization server continues the flow as defined in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>: it either issues an authorization code, or responds with a further challenge, which can include new WebAuthn options.<a href="#section-8-3" class="pilcrow">¶</a></p>
+<div id="as-authn">
+<section id="section-8.1">
+        <h3 id="name-verifying-an-authentication">
+<a href="#section-8.1" class="section-number selfRef">8.1. </a><a href="#name-verifying-an-authentication" class="section-name selfRef">Verifying an Authentication Response</a>
+        </h3>
+<p id="section-8.1-1">The authorization server <span class="bcp14">MUST</span> verify an authentication response by following the "Verifying an Authentication Assertion" procedure of <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>, using the expected origins determined as described in <a href="#origin-validation" class="auto internal xref">Section 8.4</a>.<a href="#section-8.1-1" class="pilcrow">¶</a></p>
+<p id="section-8.1-2">If the <code>auth_session</code> is already associated with a user (for example, because the client previously sent a <code>login_hint</code>), the authorization server <span class="bcp14">MUST</span> verify that the credential is registered to that user.
+Otherwise, the authorization server identifies the user from the credential and its user handle, as described in <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>, and associates the <code>auth_session</code> with that user.<a href="#section-8.1-2" class="pilcrow">¶</a></p>
+<p id="section-8.1-3">If the credential identified by the response is not registered with the authorization server, the authorization server <span class="bcp14">SHOULD</span> respond with the <code>webauthn_credential_unknown</code> error code (<a href="#error-codes" class="auto internal xref">Section 10.1</a>).<a href="#section-8.1-3" class="pilcrow">¶</a></p>
+<p id="section-8.1-4">The authorization server <span class="bcp14">SHOULD</span> record the authentication method in a manner that allows it to evaluate later authorization policy, such as <code>acr_values</code>.
+For example, it could record the <code>amr</code> values <span>[<a href="#RFC8176" class="cite xref">RFC8176</a>]</span> "hwk" or "swk", and "user" if user verification was performed.<a href="#section-8.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="as-registration">
+<section id="section-8.2">
+        <h3 id="name-verifying-a-registration-re">
+<a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-verifying-a-registration-re" class="section-name selfRef">Verifying a Registration Response</a>
+        </h3>
+<p id="section-8.2-1">The authorization server <span class="bcp14">MUST</span> verify a registration response by following the "Registering a New Credential" procedure of <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>, using the expected origins determined as described in <a href="#origin-validation" class="auto internal xref">Section 8.4</a>.<a href="#section-8.2-1" class="pilcrow">¶</a></p>
+<p id="section-8.2-2">The authorization server <span class="bcp14">MUST</span> obtain the credential public key, the authenticator data, and the attestation statement from the <code>attestationObject</code> member.
+The members <code>publicKey</code>, <code>publicKeyAlgorithm</code>, and <code>authenticatorData</code> of <code>RegistrationResponseJSON</code> duplicate information in the <code>attestationObject</code>.
+Some platform WebAuthn APIs do not return these values directly, so the authorization server <span class="bcp14">SHOULD</span> accept a response in which they are absent, and <span class="bcp14">MUST NOT</span> rely on them unless it has verified that they match the <code>attestationObject</code>.<a href="#section-8.2-2" class="pilcrow">¶</a></p>
+<p id="section-8.2-3">On success, the authorization server associates the new credential with the user account associated with the <code>auth_session</code>.<a href="#section-8.2-3" class="pilcrow">¶</a></p>
+<p id="section-8.2-4">Successful registration demonstrates control of the new credential.
+It does not by itself authenticate the user to a higher level of assurance than the authentication already associated with the <code>auth_session</code>.
+The authorization server can request an authentication ceremony with the new credential before it issues an authorization code, if its policy requires it.<a href="#section-8.2-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="challenge-binding">
+<section id="section-8.3">
+        <h3 id="name-challenge-generation-and-bi">
+<a href="#section-8.3" class="section-number selfRef">8.3. </a><a href="#name-challenge-generation-and-bi" class="section-name selfRef">Challenge Generation and Binding</a>
+        </h3>
+<p id="section-8.3-1">The authorization server <span class="bcp14">MUST</span> generate each WebAuthn challenge using a cryptographically secure random number generator, with at least 16 bytes of entropy as required by <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>.<a href="#section-8.3-1" class="pilcrow">¶</a></p>
+<p id="section-8.3-2">The authorization server <span class="bcp14">MUST</span> bind each challenge to the <code>auth_session</code> with which it was returned, and <span class="bcp14">MUST</span> reject a <code>webauthn_response</code> containing a challenge that was not issued to that <code>auth_session</code>.<a href="#section-8.3-2" class="pilcrow">¶</a></p>
+<p id="section-8.3-3">Each <code>auth_session</code> has at most one outstanding WebAuthn challenge.
+Issuing new WebAuthn options for an <code>auth_session</code> replaces any outstanding challenge.<a href="#section-8.3-3" class="pilcrow">¶</a></p>
+<p id="section-8.3-4">A challenge <span class="bcp14">MUST</span> be accepted at most once.
+The authorization server <span class="bcp14">MUST</span> reject a challenge that has expired.
+The challenge lifetime <span class="bcp14">SHOULD</span> be close to the <code>timeout</code> value in the options.<a href="#section-8.3-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="origin-validation">
+<section id="section-8.4">
+        <h3 id="name-origin-validation">
+<a href="#section-8.4" class="section-number selfRef">8.4. </a><a href="#name-origin-validation" class="section-name selfRef">Origin Validation</a>
+        </h3>
+<p id="section-8.4-1">The client data includes the origin of the caller of the platform WebAuthn API.
+For a native client, its form depends on the platform.
+For example, it can be an <code>https</code> origin for an application that the platform has associated with the RP ID, or a platform-specific value such as one identifying the application's signing key.<a href="#section-8.4-1" class="pilcrow">¶</a></p>
+<p id="section-8.4-2">The authorization server <span class="bcp14">MUST</span> maintain, for each client that uses this extension, the set of origins that are acceptable for that client.
+It <span class="bcp14">MUST</span> reject a response whose origin is not in the set for the client associated with the <code>auth_session</code>.
+How this set is established is out of scope for this specification.<a href="#section-8.4-2" class="pilcrow">¶</a></p>
+<p id="section-8.4-3">The authorization server <span class="bcp14">MUST NOT</span> accept an origin solely because the RP ID hash in the authenticator data matches its RP ID.<a href="#section-8.4-3" class="pilcrow">¶</a></p>
+<p id="section-8.4-4">The origin does not always identify the client.
+On some platforms, every application associated with an RP ID reports the same <code>https</code> origin, which can also be the origin of the authorization server's own website.
+A privileged caller can report any origin.
+Where the origin does not uniquely identify the client, origin validation cannot tell associated clients apart.
+The authorization server <span class="bcp14">MUST</span> then rely on other means, such as client authentication, client attestation, and binding the <code>auth_session</code> to the client, to establish which client is using the <code>auth_session</code> (see <a href="#sec-client-binding" class="auto internal xref">Section 12.3.1</a>).<a href="#section-8.4-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="client-types">
+<section id="section-9">
+      <h2 id="name-first-party-and-third-party">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-first-party-and-third-party" class="section-name selfRef">First-Party and Third-Party Clients</a>
+      </h2>
+<p id="section-9-1">This extension can be used by first-party clients, third-party clients, and platform clients.<a href="#section-9-1" class="pilcrow">¶</a></p>
+<p id="section-9-2">Whether a caller can request a WebAuthn ceremony for a given RP ID is determined and enforced by the platform.
+Neither this specification nor the authorization server can grant or override that decision.
+The authorization server influences it only indirectly, through the platform association it publishes.
+Platforms currently allow a native caller to request a ceremony for an RP ID if the caller is associated with the RP ID through platform association, or if the caller is a privileged caller.
+Other mechanisms might be defined in the future.
+A third-party client that the authorization server has not associated with its RP ID, and that is not a privileged caller, typically cannot perform the ceremony natively.<a href="#section-9-2" class="pilcrow">¶</a></p>
+<p id="section-9-3">What the authorization server does control is whether it returns WebAuthn options to a client, and whether it accepts the resulting response.
+The requirements in this section apply to those decisions.<a href="#section-9-3" class="pilcrow">¶</a></p>
+<div id="requirements-for-all-clients">
+<section id="section-9.1">
+        <h3 id="name-requirements-for-all-client">
+<a href="#section-9.1" class="section-number selfRef">9.1. </a><a href="#name-requirements-for-all-client" class="section-name selfRef">Requirements for All Clients</a>
+        </h3>
+<p id="section-9.1-1">The authorization server <span class="bcp14">MUST</span> determine whether the client is a first-party client, a third-party client, or a platform client, as described in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>, and <span class="bcp14">MUST</span> apply its policy for that type of client when deciding whether to return WebAuthn options.<a href="#section-9.1-1" class="pilcrow">¶</a></p>
+<p id="section-9.1-2">The authorization server <span class="bcp14">SHOULD NOT</span> return WebAuthn options to a client that it does not expect to be able to complete the ceremony for the RP ID.
+In that case, the authorization server can use the <code>redirect_to_web</code> error defined in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>, so that the WebAuthn ceremony is performed in a web browser, on the authorization server's own origin.<a href="#section-9.1-2" class="pilcrow">¶</a></p>
+<p id="section-9.1-3">The authorization server <span class="bcp14">MAY</span> limit which ceremonies (<code>get</code>, <code>create</code>, or both) it offers to a particular client, or to clients of a particular type.<a href="#section-9.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="third-party-reqs">
+<section id="section-9.2">
+        <h3 id="name-additional-requirements-for">
+<a href="#section-9.2" class="section-number selfRef">9.2. </a><a href="#name-additional-requirements-for" class="section-name selfRef">Additional Requirements for Third-Party Clients</a>
+        </h3>
+<p id="section-9.2-1">When the client is a third-party client, the authorization server:<a href="#section-9.2-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-9.2-2.1">
+            <p id="section-9.2-2.1.1"><span class="bcp14">MUST</span> bind the <code>auth_session</code> to the client, for example using client authentication, client attestation, or DPoP <span>[<a href="#RFC9449" class="cite xref">RFC9449</a>]</span> as described in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>, and <span class="bcp14">MUST</span> reject a <code>webauthn_response</code> presented by a different client;<a href="#section-9.2-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-2.2">
+            <p id="section-9.2-2.2.1"><span class="bcp14">MUST NOT</span> treat a successful WebAuthn ceremony as the user's consent to the client's authorization request.
+Authentication and consent are distinct, and the authorization server <span class="bcp14">MUST</span> obtain consent as required by <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> and its own policy, for example by using <code>redirect_to_web</code>;<a href="#section-9.2-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-2.3">
+            <p id="section-9.2-2.3.1"><span class="bcp14">SHOULD</span> return authentication options without <code>allowCredentials</code>, so that the client does not learn the identifiers of the user's credentials (see <a href="#privacy-third-party" class="auto internal xref">Section 13.2</a>);<a href="#section-9.2-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-2.4">
+            <p id="section-9.2-2.4.1"><span class="bcp14">SHOULD</span> include in the <code>user</code> object of registration options only values that the client already knows or is authorized to receive, such as the identifier the user entered in the client;<a href="#section-9.2-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-2.5">
+            <p id="section-9.2-2.5.1"><span class="bcp14">SHOULD</span> set <code>attestation</code> to <code>none</code>; and<a href="#section-9.2-2.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.2-2.6">
+            <p id="section-9.2-2.6.1"><span class="bcp14">MUST NOT</span> request WebAuthn extensions whose client outputs disclose secrets or user data to the client, such as <code>prf</code> or <code>largeBlob</code>, unless the client is authorized to receive that data.<a href="#section-9.2-2.6.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-9.2-3">A third-party client <span class="bcp14">MUST NOT</span> use any credential identifier, user handle, or other value obtained from a WebAuthn ceremony for any purpose other than completing the authorization flow.<a href="#section-9.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="platform-client-reqs">
+<section id="section-9.3">
+        <h3 id="name-additional-requirements-for-">
+<a href="#section-9.3" class="section-number selfRef">9.3. </a><a href="#name-additional-requirements-for-" class="section-name selfRef">Additional Requirements for Platform Clients</a>
+        </h3>
+<p id="section-9.3-1">A platform client performs the authorization flow, including the WebAuthn ceremony, in a context the platform trusts.
+It can do this for its own purposes, or on behalf of another application, which this document calls the requesting application.
+This is similar to the way a trusted web browser performs WebAuthn ceremonies for the websites it displays.<a href="#section-9.3-1" class="pilcrow">¶</a></p>
+<p id="section-9.3-2">A platform client is the OAuth client in the flow.
+Whether it is a first-party or third-party client depends on the entity that operates it, relative to the authorization server.
+A platform client that is not operated by the same entity as the authorization server is subject to the requirements for third-party clients in <a href="#third-party-reqs" class="auto internal xref">Section 9.2</a>.<a href="#section-9.3-2" class="pilcrow">¶</a></p>
+<p id="section-9.3-3">In addition, when the client is a platform client:<a href="#section-9.3-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-9.3-4.1">
+            <p id="section-9.3-4.1.1">The authorization server <span class="bcp14">SHOULD</span> authenticate the platform client, for example using client attestation provided by the platform.<a href="#section-9.3-4.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.3-4.2">
+            <p id="section-9.3-4.2.1">The authorization server <span class="bcp14">MUST</span> validate the origin in the client data against the origins it accepts for the platform client (<a href="#origin-validation" class="auto internal xref">Section 8.4</a>).
+Because the platform client is a privileged caller, the origin is supplied by the platform, and the authorization server <span class="bcp14">MUST NOT</span> infer the identity of a requesting application from it.<a href="#section-9.3-4.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.3-4.3">
+            <p id="section-9.3-4.3.1">When the platform client acts on behalf of a requesting application, the authorization server issues the authorization code, and the resulting tokens, to the platform client.
+This specification does not define how a platform client identifies the requesting application to the authorization server.<a href="#section-9.3-4.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-9.3-4.4">
+            <p id="section-9.3-4.4.1">The platform client <span class="bcp14">SHOULD</span> show the user the RP ID, and the requesting application on whose behalf the ceremony is performed.<a href="#section-9.3-4.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
+</section>
+</div>
+<div id="errors">
+<section id="section-10">
+      <h2 id="name-error-responses">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-error-responses" class="section-name selfRef">Error Responses</a>
+      </h2>
+<div id="error-codes">
+<section id="section-10.1">
+        <h3 id="name-error-codes">
+<a href="#section-10.1" class="section-number selfRef">10.1. </a><a href="#name-error-codes" class="section-name selfRef">Error Codes</a>
+        </h3>
+<p id="section-10.1-1">This specification defines the following error codes for use in error responses from the Authorization Challenge Endpoint, as described in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>.
+Unless stated otherwise, the HTTP status code is 400 (Bad Request).<a href="#section-10.1-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-10.1-2">
+          <dt id="section-10.1-2.1">
+<code>invalid_webauthn_response</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-10.1-2.2">
+            <p id="section-10.1-2.2.1">The <code>webauthn_response</code> is malformed, does not correspond to the outstanding ceremony, or failed verification.
+Verification can fail for reasons such as a challenge mismatch, an unacceptable origin, an invalid signature, or user verification not performed when it was required.<a href="#section-10.1-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-10.1-2.3">
+<code>webauthn_credential_unknown</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-10.1-2.4">
+            <p id="section-10.1-2.4.1">The credential used in an authentication ceremony is not registered with the authorization server, for example because the user has deleted it from their account.<a href="#section-10.1-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+<p id="section-10.1-3">When responding with either error code, the authorization server <span class="bcp14">MAY</span> instead return new WebAuthn options so that the client can retry.
+To do so, it uses an HTTP 403 (Forbidden) status code and includes a new <code>auth_session</code> (or the existing one) and a new <code>webauthn_get_options</code> or <code>webauthn_create_options</code> member, as described in <a href="#options-response" class="auto internal xref">Section 5</a>.<a href="#section-10.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="as-metadata">
+<section id="section-11">
+      <h2 id="name-authorization-server-metada">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-authorization-server-metada" class="section-name selfRef">Authorization Server Metadata</a>
+      </h2>
+<p id="section-11-1">This specification defines the following authorization server metadata parameter <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span>:<a href="#section-11-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-11-2">
+        <dt id="section-11-2.1">"authorization_challenge_webauthn_supported":</dt>
+        <dd style="margin-left: 1.5em" id="section-11-2.2">
+          <p id="section-11-2.2.1"><span class="bcp14">OPTIONAL</span>.
+A JSON array containing the WebAuthn ceremonies that the authorization server supports at its Authorization Challenge Endpoint.
+The array can contain the values <code>get</code> and <code>create</code>.
+If this parameter is omitted, the client cannot assume that the authorization server supports this extension.<a href="#section-11-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="security">
+<section id="section-12">
+      <h2 id="name-security-considerations">
+<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-12-1">The security considerations of <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> and <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span> apply to this specification.<a href="#section-12-1" class="pilcrow">¶</a></p>
+<div id="phishing-resistance">
+<section id="section-12.1">
+        <h3 id="name-phishing-resistance">
+<a href="#section-12.1" class="section-number selfRef">12.1. </a><a href="#name-phishing-resistance" class="section-name selfRef">Phishing Resistance</a>
+        </h3>
+<p id="section-12.1-1"><span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> notes that collecting credentials in a client increases phishing risk, because the user cannot rely on the authorization server's domain to recognize a legitimate sign-in prompt.
+WebAuthn mitigates this risk for this authentication method.
+The credential is cryptographically scoped to the RP ID, and the client data identifies the calling origin.
+The client never handles a reusable secret: each assertion is bound to a single challenge, which is bound to a single <code>auth_session</code>.
+On most platforms, the WebAuthn user interface is rendered by the platform rather than the client, and shows the RP ID, which gives the user an indication of the account being used that the client does not control.<a href="#section-12.1-1" class="pilcrow">¶</a></p>
+<p id="section-12.1-2">These properties make WebAuthn better suited than shared-secret methods, such as passwords and one-time codes, for use with third-party clients.
+They do not remove the risks described in the rest of this section.<a href="#section-12.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sec-platform-association">
+<section id="section-12.2">
+        <h3 id="name-platform-association">
+<a href="#section-12.2" class="section-number selfRef">12.2. </a><a href="#name-platform-association" class="section-name selfRef">Platform Association</a>
+        </h3>
+<p id="section-12.2-1">Major native platforms only allow an application to request WebAuthn ceremonies for an RP ID if the Relying Party has associated that application with its domain through platform association.
+Platform association is therefore the main control over which clients can use this extension natively.<a href="#section-12.2-1" class="pilcrow">¶</a></p>
+<p id="section-12.2-2">Platform association is not scoped to this extension, to a client identifier, or to particular scopes.
+An associated application can request assertions for the RP ID at any time, for any purpose, including flows that do not involve the authorization server.
+It can also prompt the user with a WebAuthn ceremony that the user does not expect.
+Removing an association can take effect only after platform caches are refreshed.<a href="#section-12.2-2" class="pilcrow">¶</a></p>
+<p id="section-12.2-3">An authorization server <span class="bcp14">SHOULD</span> associate an application with its RP ID only if it trusts that application with the user's credentials to the same degree as its own first-party clients, whether the application is first-party or third-party.
+An authorization server that wants to offer WebAuthn to a third-party client without this level of trust <span class="bcp14">SHOULD</span> use <code>redirect_to_web</code> instead, so that the ceremony takes place on its own origin.<a href="#section-12.2-3" class="pilcrow">¶</a></p>
+<p id="section-12.2-4">Not every environment enforces platform association.
+For example, a desktop application that communicates directly with a roaming authenticator can assert any RP ID and report any origin.
+Privileged callers can also request ceremonies for any RP ID and report any origin.
+Origin validation (<a href="#origin-validation" class="auto internal xref">Section 8.4</a>), and the client authentication and attestation measures in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>, remain necessary.<a href="#section-12.2-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sec-third-party">
+<section id="section-12.3">
+        <h3 id="name-third-party-clients">
+<a href="#section-12.3" class="section-number selfRef">12.3. </a><a href="#name-third-party-clients" class="section-name selfRef">Third-Party Clients</a>
+        </h3>
+<div id="sec-client-binding">
+<section id="section-12.3.1">
+          <h4 id="name-client-impersonation-and-se">
+<a href="#section-12.3.1" class="section-number selfRef">12.3.1. </a><a href="#name-client-impersonation-and-se" class="section-name selfRef">Client Impersonation and Session Binding</a>
+          </h4>
+<p id="section-12.3.1-1">An associated client, or a privileged caller, can obtain an assertion and submit it in an <code>auth_session</code> that it started under another client's identifier.
+For example, it might use the identifier of a first-party client with broader privileges.
+Where the origin identifies the calling application, origin validation (<a href="#origin-validation" class="auto internal xref">Section 8.4</a>) detects this.
+Where it does not, for example because all associated applications report the same <code>https</code> origin, the authorization server can only detect it by authenticating the client and binding the <code>auth_session</code> to it, as required by <a href="#third-party-reqs" class="auto internal xref">Section 9.2</a>.
+Public clients without client attestation offer no such assurance.
+Authorization servers <span class="bcp14">SHOULD NOT</span> return WebAuthn options to third-party public clients that they cannot authenticate or attest.<a href="#section-12.3.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="consent">
+<section id="section-12.3.2">
+          <h4 id="name-consent">
+<a href="#section-12.3.2" class="section-number selfRef">12.3.2. </a><a href="#name-consent" class="section-name selfRef">Consent</a>
+          </h4>
+<p id="section-12.3.2-1">With a third-party client, the user authenticates to the authorization server in a user interface controlled by the third party.
+A successful ceremony shows that the user controls the credential.
+It does not show that the user understands which client is requesting access, or what access is requested.
+For this reason, <a href="#third-party-reqs" class="auto internal xref">Section 9.2</a> prohibits treating the ceremony as consent.<a href="#section-12.3.2-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="forwarding-and-relay">
+<section id="section-12.3.3">
+          <h4 id="name-forwarding-and-relay">
+<a href="#section-12.3.3" class="section-number selfRef">12.3.3. </a><a href="#name-forwarding-and-relay" class="section-name selfRef">Forwarding and Relay</a>
+          </h4>
+<p id="section-12.3.3-1">An attacker might try to obtain WebAuthn options from the authorization server and forward them to a victim, so that the victim's assertion completes the attacker's <code>auth_session</code>.
+WebAuthn resists this attack.
+The assertion is scoped to the RP ID, and the client data includes the origin of the application that requested it.
+An application that is neither associated nor privileged cannot request an assertion for the RP ID.
+Cross-device ceremonies, such as hybrid transport, require physical proximity between the devices.
+This is the WebAuthn equivalent of the origin and audience binding used to prevent forwarding in <span>[<a href="#OPENID4VCI" class="cite xref">OPENID4VCI</a>]</span>.<a href="#section-12.3.3-1" class="pilcrow">¶</a></p>
+<p id="section-12.3.3-2">The protection depends on the platform enforcing platform association.
+An associated or privileged application controlled by an attacker can relay options to a user of that application, so the considerations in <a href="#sec-platform-association" class="auto internal xref">Section 12.2</a> apply.<a href="#section-12.3.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="sec-platform-clients">
+<section id="section-12.3.4">
+          <h4 id="name-platform-clients">
+<a href="#section-12.3.4" class="section-number selfRef">12.3.4. </a><a href="#name-platform-clients" class="section-name selfRef">Platform Clients</a>
+          </h4>
+<p id="section-12.3.4-1">A platform client is trusted by the platform, but not necessarily by the authorization server.
+The authorization server relies on the platform to enforce platform association for other applications, and to report the origin faithfully.
+Whether it also trusts a particular platform client is a matter of authorization server policy, informed by client authentication and attestation.<a href="#section-12.3.4-1" class="pilcrow">¶</a></p>
+<p id="section-12.3.4-2">A user who approves a WebAuthn prompt raised by a platform client on behalf of a requesting application might not understand which application will receive the resulting authorization.
+The consent requirements in <a href="#third-party-reqs" class="auto internal xref">Section 9.2</a> apply to platform clients that are not first-party clients, and the platform client <span class="bcp14">SHOULD</span> identify the requesting application to the user, as described in <a href="#platform-client-reqs" class="auto internal xref">Section 9.3</a>.<a href="#section-12.3.4-2" class="pilcrow">¶</a></p>
+<p id="section-12.3.4-3">A platform client that acts on behalf of requesting applications can be a confused deputy.
+A malicious requesting application could induce it to complete a flow, and then obtain the resulting authorization.
+The authorization server cannot observe the relationship between the platform client and the requesting application, so the platform client is responsible for authenticating requesting applications and deciding which flows it performs for them.<a href="#section-12.3.4-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="extensions">
+<section id="section-12.3.5">
+          <h4 id="name-extensions">
+<a href="#section-12.3.5" class="section-number selfRef">12.3.5. </a><a href="#name-extensions" class="section-name selfRef">Extensions</a>
+          </h4>
+<p id="section-12.3.5-1">Some WebAuthn extensions return data to the client, such as secrets derived by the authenticator (<code>prf</code>) or data stored with the credential (<code>largeBlob</code>).
+With a third-party client, that data would be disclosed to the third party.
+<a href="#third-party-reqs" class="auto internal xref">Section 9.2</a> restricts the use of such extensions.<a href="#section-12.3.5-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="challenge-replay-and-session-binding">
+<section id="section-12.4">
+        <h3 id="name-challenge-replay-and-sessio">
+<a href="#section-12.4" class="section-number selfRef">12.4. </a><a href="#name-challenge-replay-and-sessio" class="section-name selfRef">Challenge Replay and Session Binding</a>
+        </h3>
+<p id="section-12.4-1">Binding the challenge to the <code>auth_session</code>, accepting it at most once, and enforcing its lifetime (<a href="#challenge-binding" class="auto internal xref">Section 8.3</a>) prevents a WebAuthn response from being replayed or used to complete a different authorization flow.<a href="#section-12.4-1" class="pilcrow">¶</a></p>
+<p id="section-12.4-2">A WebAuthn assertion is not bound to the client's DPoP key <span>[<a href="#RFC9449" class="cite xref">RFC9449</a>]</span>.
+However, when the <code>auth_session</code> is bound to a DPoP key as described in <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>, the challenge is bound to that key through the <code>auth_session</code>.
+Authorization servers <span class="bcp14">SHOULD</span> bind the <code>auth_session</code> to the client in this way.<a href="#section-12.4-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="registration-and-account-takeover">
+<section id="section-12.5">
+        <h3 id="name-registration-and-account-ta">
+<a href="#section-12.5" class="section-number selfRef">12.5. </a><a href="#name-registration-and-account-ta" class="section-name selfRef">Registration and Account Takeover</a>
+        </h3>
+<p id="section-12.5-1">An attacker who gains access to an <code>auth_session</code> by compromising a weaker authentication method could register their own credential to keep access to the account.
+Authorization servers <span class="bcp14">SHOULD</span> require recent authentication at an appropriate assurance level before returning registration options for an existing account, and <span class="bcp14">SHOULD</span> notify the user through an independent channel when a credential is added.<a href="#section-12.5-1" class="pilcrow">¶</a></p>
+<p id="section-12.5-2">When a third-party client performs a registration ceremony, the resulting credential grants access to the user's account at the authorization server, not only to that client.
+Authorization servers <span class="bcp14">SHOULD</span> record which client registered each credential, and <span class="bcp14">SHOULD</span> let the user review and remove credentials independently of any client.<a href="#section-12.5-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="downgrade">
+<section id="section-12.6">
+        <h3 id="name-downgrade">
+<a href="#section-12.6" class="section-number selfRef">12.6. </a><a href="#name-downgrade" class="section-name selfRef">Downgrade</a>
+        </h3>
+<p id="section-12.6-1">The <code>webauthn_options_request</code> parameter expresses the client's preference.
+The authorization server, not the client, determines which authentication methods satisfy its policy.
+A client cannot cause the authorization server to accept a weaker method by omitting this parameter, or by declining a WebAuthn ceremony.<a href="#section-12.6-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="privacy">
+<section id="section-13">
+      <h2 id="name-privacy-considerations">
+<a href="#section-13" class="section-number selfRef">13. </a><a href="#name-privacy-considerations" class="section-name selfRef">Privacy Considerations</a>
+      </h2>
+<div id="user-and-credential-enumeration">
+<section id="section-13.1">
+        <h3 id="name-user-and-credential-enumera">
+<a href="#section-13.1" class="section-number selfRef">13.1. </a><a href="#name-user-and-credential-enumera" class="section-name selfRef">User and Credential Enumeration</a>
+        </h3>
+<p id="section-13.1-1">When the authorization server returns <code>allowCredentials</code> in response to a request that identifies a user, the response can reveal whether an account exists and how many credentials are registered to it.
+Authorization servers <span class="bcp14">SHOULD</span> prefer discoverable credential flows, which do not require <code>allowCredentials</code>.
+When they do return options in response to an identifier, they <span class="bcp14">SHOULD</span> follow the username enumeration guidance in <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>, for example by returning plausible options for identifiers that do not exist.<a href="#section-13.1-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="privacy-third-party">
+<section id="section-13.2">
+        <h3 id="name-third-party-clients-2">
+<a href="#section-13.2" class="section-number selfRef">13.2. </a><a href="#name-third-party-clients-2" class="section-name selfRef">Third-Party Clients</a>
+        </h3>
+<p id="section-13.2-1">With a first-party client, the values exchanged during a WebAuthn ceremony are disclosed only to the entity that operates the authorization server.
+With a third-party client, they are also disclosed to the third party.
+This includes a platform client operated by another entity, and potentially the requesting application on whose behalf it acts.<a href="#section-13.2-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-13.2-2">
+          <dt id="section-13.2-2.1">Stable identifiers:</dt>
+          <dd style="margin-left: 1.5em" id="section-13.2-2.2">
+            <p id="section-13.2-2.2.1">The credential identifier and user handle are the same for every client that the user uses with the authorization server, and do not change over the life of the credential.
+A third-party client that sees them can use them to recognize the user across sessions, and several third parties could use them to correlate the user.
+This defeats measures such as pairwise subject identifiers that the authorization server might otherwise use to prevent correlation.
+Authorization servers that rely on such measures <span class="bcp14">SHOULD</span> consider whether to offer native WebAuthn to third-party clients, or to use <code>redirect_to_web</code> instead.<a href="#section-13.2-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-13.2-2.3">Credential inventory:</dt>
+          <dd style="margin-left: 1.5em" id="section-13.2-2.4">
+            <p id="section-13.2-2.4.1">The <code>allowCredentials</code> and <code>excludeCredentials</code> members list the identifiers of credentials registered to the user's account, and reveal how many credentials the user has and which transports they support.
+<a href="#third-party-reqs" class="auto internal xref">Section 9.2</a> recommends omitting <code>allowCredentials</code> for third-party clients.
+Authorization servers <span class="bcp14">SHOULD</span> weigh the privacy cost of <code>excludeCredentials</code> against the usability cost of duplicate registrations.<a href="#section-13.2-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-13.2-2.5">Account information:</dt>
+          <dd style="margin-left: 1.5em" id="section-13.2-2.6">
+            <p id="section-13.2-2.6.1">The <code>user</code> object in registration options can contain the user's account name and display name, which the platform shows to the user.
+<a href="#third-party-reqs" class="auto internal xref">Section 9.2</a> recommends limiting these to values the client already knows or is authorized to receive.<a href="#section-13.2-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-13.2-2.7">Authenticator information:</dt>
+          <dd style="margin-left: 1.5em" id="section-13.2-2.8">
+            <p id="section-13.2-2.8.1">Attestation statements, the AAGUID in the authenticator data, the authenticator attachment, transports, and extension outputs can reveal information about the user's devices and credential manager.<a href="#section-13.2-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="iana">
+<section id="section-14">
+      <h2 id="name-iana-considerations">
+<a href="#section-14" class="section-number selfRef">14. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<div id="oauth-parameters-registration">
+<section id="section-14.1">
+        <h3 id="name-oauth-parameters-registrati">
+<a href="#section-14.1" class="section-number selfRef">14.1. </a><a href="#name-oauth-parameters-registrati" class="section-name selfRef">OAuth Parameters Registration</a>
+        </h3>
+<p id="section-14.1-1">IANA is requested to register the following values in the "OAuth Parameters" registry of <span>[<a href="#IANA.oauth-parameters" class="cite xref">IANA.oauth-parameters</a>]</span> established by <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>.<a href="#section-14.1-1" class="pilcrow">¶</a></p>
+<p id="section-14.1-2">Editor's Note: <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> does not currently register parameter usage locations for its endpoint.
+The usage locations below assume that it will.<a href="#section-14.1-2" class="pilcrow">¶</a></p>
+<p id="section-14.1-3"><strong>Parameter name</strong>: <code>webauthn_options_request</code><br>
+          <strong>Parameter usage location</strong>: authorization challenge request<br>
+          <strong>Change controller</strong>: IETF<br>
+          <strong>Specification document(s)</strong>: <a href="#options-request" class="auto internal xref">Section 4</a> of this document<a href="#section-14.1-3" class="pilcrow">¶</a></p>
+<p id="section-14.1-4"><strong>Parameter name</strong>: <code>webauthn_response</code><br>
+          <strong>Parameter usage location</strong>: authorization challenge request<br>
+          <strong>Change controller</strong>: IETF<br>
+          <strong>Specification document(s)</strong>: <a href="#webauthn-response" class="auto internal xref">Section 7</a> of this document<a href="#section-14.1-4" class="pilcrow">¶</a></p>
+<p id="section-14.1-5"><strong>Parameter name</strong>: <code>webauthn_get_options</code><br>
+          <strong>Parameter usage location</strong>: authorization challenge response, token response<br>
+          <strong>Change controller</strong>: IETF<br>
+          <strong>Specification document(s)</strong>: <a href="#options-response" class="auto internal xref">Section 5</a> of this document<a href="#section-14.1-5" class="pilcrow">¶</a></p>
+<p id="section-14.1-6"><strong>Parameter name</strong>: <code>webauthn_create_options</code><br>
+          <strong>Parameter usage location</strong>: authorization challenge response<br>
+          <strong>Change controller</strong>: IETF<br>
+          <strong>Specification document(s)</strong>: <a href="#options-response" class="auto internal xref">Section 5</a> of this document<a href="#section-14.1-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="oauth-extensions-error-registration">
+<section id="section-14.2">
+        <h3 id="name-oauth-extensions-error-regi">
+<a href="#section-14.2" class="section-number selfRef">14.2. </a><a href="#name-oauth-extensions-error-regi" class="section-name selfRef">OAuth Extensions Error Registration</a>
+        </h3>
+<p id="section-14.2-1">IANA is requested to register the following values in the "OAuth Extensions Error Registry" of <span>[<a href="#IANA.oauth-parameters" class="cite xref">IANA.oauth-parameters</a>]</span> established by <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>.<a href="#section-14.2-1" class="pilcrow">¶</a></p>
+<p id="section-14.2-2"><strong>Error name</strong>: <code>invalid_webauthn_response</code><br>
+          <strong>Error usage location</strong>: authorization challenge response<br>
+          <strong>Related protocol extension</strong>: OAuth Authorization Challenge Endpoint WebAuthn Challenge<br>
+          <strong>Change controller</strong>: IETF<br>
+          <strong>Specification document(s)</strong>: <a href="#error-codes" class="auto internal xref">Section 10.1</a> of this document<a href="#section-14.2-2" class="pilcrow">¶</a></p>
+<p id="section-14.2-3"><strong>Error name</strong>: <code>webauthn_credential_unknown</code><br>
+          <strong>Error usage location</strong>: authorization challenge response<br>
+          <strong>Related protocol extension</strong>: OAuth Authorization Challenge Endpoint WebAuthn Challenge<br>
+          <strong>Change controller</strong>: IETF<br>
+          <strong>Specification document(s)</strong>: <a href="#error-codes" class="auto internal xref">Section 10.1</a> of this document<a href="#section-14.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="oauth-authorization-server-metadata-registration">
+<section id="section-14.3">
+        <h3 id="name-oauth-authorization-server-">
+<a href="#section-14.3" class="section-number selfRef">14.3. </a><a href="#name-oauth-authorization-server-" class="section-name selfRef">OAuth Authorization Server Metadata Registration</a>
+        </h3>
+<p id="section-14.3-1">IANA is requested to register the following value in the "OAuth Authorization Server Metadata" registry of <span>[<a href="#IANA.oauth-parameters" class="cite xref">IANA.oauth-parameters</a>]</span> established by <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span>.<a href="#section-14.3-1" class="pilcrow">¶</a></p>
+<p id="section-14.3-2"><strong>Metadata name</strong>: <code>authorization_challenge_webauthn_supported</code><br>
+          <strong>Metadata description</strong>: JSON array of WebAuthn ceremonies supported at the Authorization Challenge Endpoint<br>
+          <strong>Change controller</strong>: IETF<br>
+          <strong>Specification document(s)</strong>: <a href="#as-metadata" class="auto internal xref">Section 11</a> of this document<a href="#section-14.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="sec-combined-references">
+<section id="section-15">
+      <h2 id="name-references">
+<a href="#section-15" class="section-number selfRef">15. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<div id="sec-normative-references">
+<section id="section-15.1">
+        <h3 id="name-normative-references">
+<a href="#section-15.1" class="section-number selfRef">15.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="AUTHZ-CHALLENGE">[AUTHZ-CHALLENGE]</dt>
+        <dd>
+<span class="refAuthor">Parecki, A.</span>, <span class="refAuthor">Fletcher, G.</span>, and <span class="refAuthor">P. Kasselman</span>, <span class="refTitle">"OAuth Authorization Challenge Endpoint"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-oauth-first-party-apps</span>, <span>n.d.</span>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-first-party-apps/">https://datatracker.ietf.org/doc/draft-ietf-oauth-first-party-apps/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="IANA.oauth-parameters">[IANA.oauth-parameters]</dt>
+        <dd>
+<span class="refAuthor">IANA</span>, <span class="refTitle">"OAuth Parameters"</span>, <span>&lt;<a href="https://www.iana.org/assignments/oauth-parameters">https://www.iana.org/assignments/oauth-parameters</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6749">[RFC6749]</dt>
+        <dd>
+<span class="refAuthor">Hardt, D., Ed.</span>, <span class="refTitle">"The OAuth 2.0 Authorization Framework"</span>, <span class="seriesInfo">RFC 6749</span>, <span class="seriesInfo">DOI 10.17487/RFC6749</span>, <time datetime="2012-10" class="refDate">October 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6749">https://www.rfc-editor.org/rfc/rfc6749</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8259">[RFC8259]</dt>
+        <dd>
+<span class="refAuthor">Bray, T., Ed.</span>, <span class="refTitle">"The JavaScript Object Notation (JSON) Data Interchange Format"</span>, <span class="seriesInfo">STD 90</span>, <span class="seriesInfo">RFC 8259</span>, <span class="seriesInfo">DOI 10.17487/RFC8259</span>, <time datetime="2017-12" class="refDate">December 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8259">https://www.rfc-editor.org/rfc/rfc8259</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8414">[RFC8414]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Sakimura, N.</span>, and <span class="refAuthor">J. Bradley</span>, <span class="refTitle">"OAuth 2.0 Authorization Server Metadata"</span>, <span class="seriesInfo">RFC 8414</span>, <span class="seriesInfo">DOI 10.17487/RFC8414</span>, <time datetime="2018-06" class="refDate">June 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8414">https://www.rfc-editor.org/rfc/rfc8414</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="WEBAUTHN">[WEBAUTHN]</dt>
+      <dd>
+<span class="refAuthor">World Wide Web Consortium (W3C)</span>, <span class="refTitle">"Web Authentication: An API for accessing Public Key Credentials Level 3"</span>, <span>n.d.</span>, <span>&lt;<a href="https://www.w3.org/TR/webauthn-3/">https://www.w3.org/TR/webauthn-3/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="sec-informative-references">
+<section id="section-15.2">
+        <h3 id="name-informative-references">
+<a href="#section-15.2" class="section-number selfRef">15.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="ANDROID-CREDMAN">[ANDROID-CREDMAN]</dt>
+        <dd>
+<span class="refAuthor">Google</span>, <span class="refTitle">"Credential Manager"</span>, <span>n.d.</span>, <span>&lt;<a href="https://developer.android.com/identity/sign-in/credential-manager">https://developer.android.com/identity/sign-in/credential-manager</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="ANDROID-DAL">[ANDROID-DAL]</dt>
+        <dd>
+<span class="refAuthor">Google</span>, <span class="refTitle">"Digital Asset Links"</span>, <span>n.d.</span>, <span>&lt;<a href="https://developers.google.com/digital-asset-links">https://developers.google.com/digital-asset-links</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="APPLE-ASSOC-DOMAINS">[APPLE-ASSOC-DOMAINS]</dt>
+        <dd>
+<span class="refAuthor">Apple</span>, <span class="refTitle">"Supporting associated domains"</span>, <span>n.d.</span>, <span>&lt;<a href="https://developer.apple.com/documentation/xcode/supporting-associated-domains">https://developer.apple.com/documentation/xcode/supporting-associated-domains</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="APPLE-PASSKEYS">[APPLE-PASSKEYS]</dt>
+        <dd>
+<span class="refAuthor">Apple</span>, <span class="refTitle">"Public-Private Key Authentication"</span>, <span>n.d.</span>, <span>&lt;<a href="https://developer.apple.com/documentation/authenticationservices/public-private-key-authentication">https://developer.apple.com/documentation/authenticationservices/public-private-key-authentication</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OPENID4VCI">[OPENID4VCI]</dt>
+        <dd>
+<span class="refAuthor">OpenID Foundation</span>, <span class="refTitle">"OpenID for Verifiable Credential Issuance 1.1"</span>, <span>n.d.</span>, <span>&lt;<a href="https://openid.github.io/OpenID4VCI/openid-4-verifiable-credential-issuance-1_1-wg-draft.html">https://openid.github.io/OpenID4VCI/openid-4-verifiable-credential-issuance-1_1-wg-draft.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8176">[RFC8176]</dt>
+        <dd>
+<span class="refAuthor">Jones, M.</span>, <span class="refAuthor">Hunt, P.</span>, and <span class="refAuthor">A. Nadalin</span>, <span class="refTitle">"Authentication Method Reference Values"</span>, <span class="seriesInfo">RFC 8176</span>, <span class="seriesInfo">DOI 10.17487/RFC8176</span>, <time datetime="2017-06" class="refDate">June 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8176">https://www.rfc-editor.org/rfc/rfc8176</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8792">[RFC8792]</dt>
+        <dd>
+<span class="refAuthor">Watsen, K.</span>, <span class="refAuthor">Auerswald, E.</span>, <span class="refAuthor">Farrel, A.</span>, and <span class="refAuthor">Q. Wu</span>, <span class="refTitle">"Handling Long Lines in Content of Internet-Drafts and RFCs"</span>, <span class="seriesInfo">RFC 8792</span>, <span class="seriesInfo">DOI 10.17487/RFC8792</span>, <time datetime="2020-06" class="refDate">June 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8792">https://www.rfc-editor.org/rfc/rfc8792</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9449">[RFC9449]</dt>
+        <dd>
+<span class="refAuthor">Fett, D.</span>, <span class="refAuthor">Campbell, B.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Lodderstedt, T.</span>, <span class="refAuthor">Jones, M.</span>, and <span class="refAuthor">D. Waite</span>, <span class="refTitle">"OAuth 2.0 Demonstrating Proof of Possession (DPoP)"</span>, <span class="seriesInfo">RFC 9449</span>, <span class="seriesInfo">DOI 10.17487/RFC9449</span>, <time datetime="2023-09" class="refDate">September 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9449">https://www.rfc-editor.org/rfc/rfc9449</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9470">[RFC9470]</dt>
+      <dd>
+<span class="refAuthor">Bertocci, V.</span> and <span class="refAuthor">B. Campbell</span>, <span class="refTitle">"OAuth 2.0 Step Up Authentication Challenge Protocol"</span>, <span class="seriesInfo">RFC 9470</span>, <span class="seriesInfo">DOI 10.17487/RFC9470</span>, <time datetime="2023-09" class="refDate">September 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9470">https://www.rfc-editor.org/rfc/rfc9470</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</div>
+</section>
+</div>
+<div id="example-flows">
+<section id="appendix-A">
+      <h2 id="name-example-flows">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-example-flows" class="section-name selfRef">Example Flows</a>
+      </h2>
+<p id="appendix-A-1">This section is non-normative.
+Common HTTP headers and some parameters are omitted for brevity.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<div id="passkey-autofill-no-identifier">
+<section id="appendix-A.1">
+        <h3 id="name-passkey-autofill-no-identif">
+<a href="#appendix-A.1" class="section-number selfRef">A.1. </a><a href="#name-passkey-autofill-no-identif" class="section-name selfRef">Passkey Autofill (No Identifier)</a>
+        </h3>
+<ol start="1" type="1" class="normal type-1" id="appendix-A.1-1">
+<li id="appendix-A.1-1.1">
+            <p id="appendix-A.1-1.1.1">When the sign-in screen loads, the client sends an Authorization Challenge Request with <code>webauthn_options_request=get</code> and no user identifier.<a href="#appendix-A.1-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.1-1.2">
+            <p id="appendix-A.1-1.2.1">The authorization server returns <code>insufficient_authorization</code> with an <code>auth_session</code> and <code>webauthn_get_options</code> whose <code>allowCredentials</code> is empty.<a href="#appendix-A.1-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.1-1.3">
+            <p id="appendix-A.1-1.3.1">The client starts a conditional (autofill) authentication ceremony.
+The user selects a passkey from the platform's autofill suggestions and completes user verification.<a href="#appendix-A.1-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.1-1.4">
+            <p id="appendix-A.1-1.4.1">The client sends the <code>auth_session</code> and <code>webauthn_response</code>.<a href="#appendix-A.1-1.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.1-1.5">
+            <p id="appendix-A.1-1.5.1">The authorization server verifies the assertion, identifies the user from the credential, and returns an authorization code.<a href="#appendix-A.1-1.5.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<div class="lang-http-message sourcecode" id="appendix-A.1-2">
+<pre>
+POST /authorize-challenge HTTP/1.1
+Host: server.example.com
+Content-Type: application/x-www-form-urlencoded
+
+client_id=bb16c14c73415
+&amp;response_type=code
+&amp;scope=profile
+&amp;webauthn_options_request=get
+</pre><a href="#appendix-A.1-2" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.1-3">The authorization server responds with the options shown in <a href="#options-response" class="auto internal xref">Section 5</a>, and the client completes the ceremony and submits the response as shown in <a href="#webauthn-response" class="auto internal xref">Section 7</a>.
+The authorization server then responds:<a href="#appendix-A.1-3" class="pilcrow">¶</a></p>
+<div class="lang-http-message sourcecode" id="appendix-A.1-4">
+<pre>
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "authorization_code": "uY29tL2F1dGhlbnRpY"
+}
+</pre><a href="#appendix-A.1-4" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.1-5">If the user instead types a username into the sign-in field, the client aborts the conditional request and sends the <code>login_hint</code> with the same <code>auth_session</code>.<a href="#appendix-A.1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="username-first">
+<section id="appendix-A.2">
+        <h3 id="name-username-first">
+<a href="#appendix-A.2" class="section-number selfRef">A.2. </a><a href="#name-username-first" class="section-name selfRef">Username First</a>
+        </h3>
+<ol start="1" type="1" class="normal type-1" id="appendix-A.2-1">
+<li id="appendix-A.2-1.1">
+            <p id="appendix-A.2-1.1.1">The client collects the username and sends an Authorization Challenge Request with <code>login_hint</code>.<a href="#appendix-A.2-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.2-1.2">
+            <p id="appendix-A.2-1.2.1">The authorization server finds that the account has registered WebAuthn credentials and, by its own policy, returns <code>insufficient_authorization</code> with <code>webauthn_get_options</code>.
+Because the client did not send <code>webauthn_options_request</code>, the authorization server relies on its knowledge that the client supports this extension.<a href="#appendix-A.2-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.2-1.3">
+            <p id="appendix-A.2-1.3.1">The client performs a modal authentication ceremony and submits the response.<a href="#appendix-A.2-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.2-1.4">
+            <p id="appendix-A.2-1.4.1">The authorization server verifies that the credential belongs to the identified user and returns an authorization code.<a href="#appendix-A.2-1.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+</section>
+</div>
+<div id="passkey-upgrade-after-one-time-code">
+<section id="appendix-A.3">
+        <h3 id="name-passkey-upgrade-after-one-t">
+<a href="#appendix-A.3" class="section-number selfRef">A.3. </a><a href="#name-passkey-upgrade-after-one-t" class="section-name selfRef">Passkey Upgrade after One-Time Code</a>
+        </h3>
+<ol start="1" type="1" class="normal type-1" id="appendix-A.3-1">
+<li id="appendix-A.3-1.1">
+            <p id="appendix-A.3-1.1.1">The user signs in with a one-time code sent by email, using AS-defined challenge parameters.<a href="#appendix-A.3-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.3-1.2">
+            <p id="appendix-A.3-1.2.1">Having authenticated the user, the authorization server returns <code>insufficient_authorization</code> with <code>webauthn_create_options</code>, offering the user the chance to create a passkey.
+It also includes an AS-defined member that allows the client to skip this step.<a href="#appendix-A.3-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.3-1.3">
+            <p id="appendix-A.3-1.3.1">The user accepts.
+The client performs a registration ceremony and submits the response.<a href="#appendix-A.3-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.3-1.4">
+            <p id="appendix-A.3-1.4.1">The authorization server verifies and stores the credential and returns an authorization code.<a href="#appendix-A.3-1.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+<div class="lang-http-message sourcecode" id="appendix-A.3-2">
+<pre>
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+Cache-Control: no-store
+
+{
+  "error": "insufficient_authorization",
+  "auth_session": "a4f1c2e9d07b3e8846d1b",
+  "webauthn_create_options": {
+    "rp": {
+      "id": "login.example.com",
+      "name": "Example"
+    },
+    "user": {
+      "id": "8nbqw0ttHkw07bukxPBgza7kZy-D1si11SCIWl38VMY",
+      "name": "alice@example.com",
+      "displayName": "Alice"
+    },
+    "challenge": "thcGnOt_Hm1xq_Ue-QJZBofhkBikksEgUzwEekEiCXc",
+    "pubKeyCredParams": [
+      { "type": "public-key", "alg": -7 },
+      { "type": "public-key", "alg": -257 }
+    ],
+    "timeout": 300000,
+    "excludeCredentials": [],
+    "authenticatorSelection": {
+      "residentKey": "required",
+      "userVerification": "required"
+    },
+    "attestation": "none",
+    "extensions": {
+      "credProps": true
+    }
+  }
+}
+</pre><a href="#appendix-A.3-2" class="pilcrow">¶</a>
+</div>
+<p id="appendix-A.3-3">The client sends the <code>auth_session</code> and the registration response, serialized as described in <a href="#webauthn-response" class="auto internal xref">Section 7</a>.
+The decoded <code>webauthn_response</code> value is shown below (with long lines folded per <span>[<a href="#RFC8792" class="cite xref">RFC8792</a>]</span>):<a href="#appendix-A.3-3" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="appendix-A.3-4">
+<pre>
+{
+  "id": "9UDr4rkPvXprc7IJzhsZYw3LrvnF9jPGaFVhrB2FrrU",
+  "rawId": "9UDr4rkPvXprc7IJzhsZYw3LrvnF9jPGaFVhrB2FrrU",
+  "type": "public-key",
+  "response": {
+    "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlb\
+      mdlIjoidGhjR25PdF9IbTF4cV9VZS1RSlpCb2Zoa0Jpa2tzRWdVendFZWtFaUN\
+      YYyIsIm9yaWdpbiI6Imh0dHBzOi8vbG9naW4uZXhhbXBsZS5jb20ifQ",
+    "authenticatorData": "DGygg5w6VoNVeDP2GKJVZmXfKgiJZHh9U4ULStTTvt\
+      xdAAAAAOqbjWZNAR0hPOS2tIy1ddQAIPVA6-K5D716a3OyCc4bGWMNy675xfYz\
+      xmhVYawdha61pQECAyYgASFYIK-gg4d83SCknOBNTGu-2ULgCOszR1Bj3nnl_1\
+      4jEHcKIlggTVwfFQB10i_D4FiDerzfVz3aUH0Kv7lSzfZHU989Oq8",
+    "transports": [
+      "hybrid",
+      "internal"
+    ],
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEr6CDh3zdIKSc4E\
+      1Ma77ZQuAI6zNHUGPeeeX_XiMQdwpNXB8VAHXSL8PgWIN6vN9XPdpQfQq_uVLN\
+      9kdT3z06rw",
+    "publicKeyAlgorithm": -7,
+    "attestationObject": "o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVikDG\
+      ygg5w6VoNVeDP2GKJVZmXfKgiJZHh9U4ULStTTvtxdAAAAAOqbjWZNAR0hPOS2\
+      tIy1ddQAIPVA6-K5D716a3OyCc4bGWMNy675xfYzxmhVYawdha61pQECAyYgAS\
+      FYIK-gg4d83SCknOBNTGu-2ULgCOszR1Bj3nnl_14jEHcKIlggTVwfFQB10i_D\
+      4FiDerzfVz3aUH0Kv7lSzfZHU989Oq8"
+  },
+  "authenticatorAttachment": "platform",
+  "clientExtensionResults": {
+    "credProps": {
+      "rk": true
+    }
+  }
+}
+</pre><a href="#appendix-A.3-4" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="step-up-authentication">
+<section id="appendix-A.4">
+        <h3 id="name-step-up-authentication">
+<a href="#appendix-A.4" class="section-number selfRef">A.4. </a><a href="#name-step-up-authentication" class="section-name selfRef">Step-Up Authentication</a>
+        </h3>
+<ol start="1" type="1" class="normal type-1" id="appendix-A.4-1">
+<li id="appendix-A.4-1.1">
+            <p id="appendix-A.4-1.1.1">A resource server responds to the client with an <code>insufficient_user_authentication</code> error <span>[<a href="#RFC9470" class="cite xref">RFC9470</a>]</span> that requests an <code>acr_values</code> value the authorization server maps to phishing-resistant authentication.<a href="#appendix-A.4-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.4-1.2">
+            <p id="appendix-A.4-1.2.1">The client sends an Authorization Challenge Request with the <code>auth_session</code> from its earlier sign-in and the requested <code>acr_values</code>.<a href="#appendix-A.4-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.4-1.3">
+            <p id="appendix-A.4-1.3.1">The authorization server returns <code>insufficient_authorization</code> with <code>webauthn_get_options</code>.
+The <code>allowCredentials</code> member lists the user's credentials and <code>userVerification</code> is <code>required</code>.<a href="#appendix-A.4-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.4-1.4">
+            <p id="appendix-A.4-1.4.1">The client performs the ceremony and submits the response.<a href="#appendix-A.4-1.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.4-1.5">
+            <p id="appendix-A.4-1.5.1">The authorization server verifies the assertion and the UV flag, and returns an authorization code.
+The resulting access token reflects the requested <code>acr</code>.<a href="#appendix-A.4-1.5.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+</section>
+</div>
+<div id="re-authentication-on-refresh">
+<section id="appendix-A.5">
+        <h3 id="name-re-authentication-on-refres">
+<a href="#appendix-A.5" class="section-number selfRef">A.5. </a><a href="#name-re-authentication-on-refres" class="section-name selfRef">Re-authentication on Refresh</a>
+        </h3>
+<ol start="1" type="1" class="normal type-1" id="appendix-A.5-1">
+<li id="appendix-A.5-1.1">
+            <p id="appendix-A.5-1.1.1">The client sends a refresh token request to the token endpoint.<a href="#appendix-A.5-1.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.5-1.2">
+            <p id="appendix-A.5-1.2.1">Its policy requires the authorization server to re-authenticate the user.
+It returns <code>insufficient_authorization</code> with an <code>auth_session</code> and <code>webauthn_get_options</code>.<a href="#appendix-A.5-1.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.5-1.3">
+            <p id="appendix-A.5-1.3.1">The client performs the ceremony and submits the response, with the <code>auth_session</code>, to the Authorization Challenge Endpoint.<a href="#appendix-A.5-1.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.5-1.4">
+            <p id="appendix-A.5-1.4.1">The authorization server returns an authorization code, which the client exchanges for new tokens.<a href="#appendix-A.5-1.4.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+</section>
+</div>
+<div id="third-party-client">
+<section id="appendix-A.6">
+        <h3 id="name-third-party-client">
+<a href="#appendix-A.6" class="section-number selfRef">A.6. </a><a href="#name-third-party-client" class="section-name selfRef">Third-Party Client</a>
+        </h3>
+<p id="appendix-A.6-1">In this example, the authorization server has associated a third-party application with its RP ID, and authenticates the application using client attestation.<a href="#appendix-A.6-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="appendix-A.6-2">
+<li id="appendix-A.6-2.1">
+            <p id="appendix-A.6-2.1.1">The client sends an Authorization Challenge Request with its client attestation, a DPoP proof, and <code>webauthn_options_request=get</code>.<a href="#appendix-A.6-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.6-2.2">
+            <p id="appendix-A.6-2.2.1">The authorization server identifies the client as a third-party client, verifies the attestation, and binds a new <code>auth_session</code> to the client and its DPoP key.
+It returns <code>insufficient_authorization</code> with <code>webauthn_get_options</code> that has no <code>allowCredentials</code> member.<a href="#appendix-A.6-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.6-2.3">
+            <p id="appendix-A.6-2.3.1">The client performs the ceremony.
+The user sees the platform's user interface, which shows the authorization server's RP ID.<a href="#appendix-A.6-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.6-2.4">
+            <p id="appendix-A.6-2.4.1">The client submits the response with the <code>auth_session</code> and a DPoP proof.<a href="#appendix-A.6-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.6-2.5">
+            <p id="appendix-A.6-2.5.1">The authorization server verifies the assertion, the origin, and the binding of the <code>auth_session</code> to the client.
+The user has not yet consented to the client's request, so the authorization server returns a <code>redirect_to_web</code> error with a <code>request_uri</code>.<a href="#appendix-A.6-2.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.6-2.6">
+            <p id="appendix-A.6-2.6.1">The client opens the browser.
+The authorization server recognizes the user from the <code>auth_session</code>, so it does not prompt for authentication again, and asks the user to approve the client's request.<a href="#appendix-A.6-2.6.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.6-2.7">
+            <p id="appendix-A.6-2.7.1">The authorization server redirects back to the client with an authorization code, which the client exchanges for tokens.<a href="#appendix-A.6-2.7.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+</section>
+</div>
+<div id="platform-client-acting-for-an-application">
+<section id="appendix-A.7">
+        <h3 id="name-platform-client-acting-for-">
+<a href="#appendix-A.7" class="section-number selfRef">A.7. </a><a href="#name-platform-client-acting-for-" class="section-name selfRef">Platform Client Acting for an Application</a>
+        </h3>
+<p id="appendix-A.7-1">In this example, a platform client performs the sign-in on behalf of a requesting application, in a context the platform trusts.<a href="#appendix-A.7-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="appendix-A.7-2">
+<li id="appendix-A.7-2.1">
+            <p id="appendix-A.7-2.1.1">The platform client sends an Authorization Challenge Request with client attestation provided by the platform, and <code>webauthn_options_request=get</code>.<a href="#appendix-A.7-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.7-2.2">
+            <p id="appendix-A.7-2.2.1">The authorization server authenticates the platform client and applies its policy for platform clients.
+It returns <code>insufficient_authorization</code> with <code>webauthn_get_options</code>.<a href="#appendix-A.7-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.7-2.3">
+            <p id="appendix-A.7-2.3.1">The platform shows the user a WebAuthn prompt that identifies the RP ID and the requesting application.
+The user approves it.<a href="#appendix-A.7-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.7-2.4">
+            <p id="appendix-A.7-2.4.1">The platform client submits the response.<a href="#appendix-A.7-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li id="appendix-A.7-2.5">
+            <p id="appendix-A.7-2.5.1">The authorization server verifies the assertion, including the origin it accepts for the platform client.
+It obtains the user's consent according to its policy, and issues an authorization code to the platform client.<a href="#appendix-A.7-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        </ol>
+</section>
+</div>
+</section>
+</div>
+<div id="platform-mapping">
+<section id="appendix-B">
+      <h2 id="name-platform-api-mapping">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-platform-api-mapping" class="section-name selfRef">Platform API Mapping</a>
+      </h2>
+<p id="appendix-B-1">This section is non-normative.
+Platform APIs change over time; consult the platform documentation.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="appendix-B-2">
+        <dt id="appendix-B-2.1">Web browsers:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-B-2.2">
+          <p id="appendix-B-2.2.1">The client can convert the options using <code>PublicKeyCredential.parseRequestOptionsFromJSON()</code> or <code>PublicKeyCredential.parseCreationOptionsFromJSON()</code>, call <code>navigator.credentials.get()</code> or <code>navigator.credentials.create()</code>, and serialize the result using <code>PublicKeyCredential.toJSON()</code>.
+Note that <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> does not recommend its use by browser-based applications.<a href="#appendix-B-2.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-B-2.3">Android:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-B-2.4">
+          <p id="appendix-B-2.4.1">Credential Manager <span>[<a href="#ANDROID-CREDMAN" class="cite xref">ANDROID-CREDMAN</a>]</span> accepts the options as a JSON string (for example, in <code>GetPublicKeyCredentialOption</code> and <code>CreatePublicKeyCredentialRequest</code>) and returns the response as a JSON string, which the client can send as the <code>webauthn_response</code> value without modification.<a href="#appendix-B-2.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="appendix-B-2.5">Apple platforms:</dt>
+        <dd style="margin-left: 1.5em" id="appendix-B-2.6">
+          <p id="appendix-B-2.6.1">The AuthenticationServices framework <span>[<a href="#APPLE-PASSKEYS" class="cite xref">APPLE-PASSKEYS</a>]</span> takes the RP ID, challenge, and other options as typed values, and returns the client data, authenticator data, signature, user handle, credential ID, and attestation object as raw bytes.
+The client constructs <code>AuthenticationResponseJSON</code> or <code>RegistrationResponseJSON</code> by base64url-encoding these values.
+As described in <a href="#as-registration" class="auto internal xref">Section 8.2</a>, redundant registration members that the platform does not return can be omitted.<a href="#appendix-B-2.6.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="open-issues">
+<section id="appendix-C">
+      <h2 id="name-open-issues">
+<a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-open-issues" class="section-name selfRef">Open Issues</a>
+      </h2>
+<p id="appendix-C-1">This section is to be removed before publication.<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-C-2.1">
+          <p id="appendix-C-2.1.1">Should this extension define a client-to-AS signal for WebAuthn client errors (for example, user cancellation or no credentials available), so that the authorization server can offer an alternative immediately?<a href="#appendix-C-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.2">
+          <p id="appendix-C-2.2.1">Should the client be able to signal support for this extension explicitly, rather than the authorization server relying on configuration?<a href="#appendix-C-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.3">
+          <p id="appendix-C-2.3.1">Should a client metadata parameter be defined for the set of acceptable origins (<a href="#origin-validation" class="auto internal xref">Section 8.4</a>), or should this stay out of scope?<a href="#appendix-C-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.4">
+          <p id="appendix-C-2.4.1">Error-code naming and the parameter usage locations depend on how <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> handles extension registrations (see oauth-wg/oauth-first-party-apps issue #171).<a href="#appendix-C-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.5">
+          <p id="appendix-C-2.5.1">Should a WebAuthn Signal API equivalent for <code>signalAllAcceptedCredentials</code> and <code>signalCurrentUserDetails</code> be conveyed in the authorization code response?<a href="#appendix-C-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.6">
+          <p id="appendix-C-2.6.1">If <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> adopts an interaction-type model similar to <code>interaction_types_supported</code> and <code>interaction_type_required</code> in <span>[<a href="#OPENID4VCI" class="cite xref">OPENID4VCI</a>]</span>, should this extension define interaction types for the <code>get</code> and <code>create</code> ceremonies, replacing <code>webauthn_options_request</code>?<a href="#appendix-C-2.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.7">
+          <p id="appendix-C-2.7.1">How will <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span> classify clients as first-party or third-party, and what does it require for consent with third-party clients?
+<a href="#client-types" class="auto internal xref">Section 9</a> assumes that the authorization server can make this determination.<a href="#appendix-C-2.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.8">
+          <p id="appendix-C-2.8.1">With third-party clients, a standard way to register the acceptable origins for a client becomes more valuable.
+Should a client metadata parameter be defined?<a href="#appendix-C-2.8.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.9">
+          <p id="appendix-C-2.9.1">Should the authorization server metadata, or the response, indicate whether native WebAuthn is available to third-party clients?<a href="#appendix-C-2.9.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.10">
+          <p id="appendix-C-2.10.1">Should a platform client be able to identify the requesting application to the authorization server?
+Possible approaches include a value carried in the client data, similar to <code>topOrigin</code> in <span>[<a href="#WEBAUTHN" class="cite xref">WEBAUTHN</a>]</span>, or an actor-style request parameter.* Platform association cannot be scoped to particular uses.
+Should this document recommend that third-party clients be associated with a separate RP ID, at the cost of requiring separate credentials?<a href="#appendix-C-2.10.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="document-history">
+<section id="appendix-D">
+      <h2 id="name-document-history">
+<a href="#appendix-D" class="section-number selfRef">Appendix D. </a><a href="#name-document-history" class="section-name selfRef">Document History</a>
+      </h2>
+<p id="appendix-D-1">-00<a href="#appendix-D-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-D-2.1">
+          <p id="appendix-D-2.1.1">Initial version, derived from oauth-wg/oauth-first-party-apps pull request #93 and restructured as an extension to <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>.<a href="#appendix-D-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-D-2.2">
+          <p id="appendix-D-2.2.1">Support for first-party, third-party, and platform clients, with security and privacy considerations for each.<a href="#appendix-D-2.2.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="acknowledgments">
+<section id="appendix-E">
+      <h2 id="name-acknowledgments">
+<a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
+      </h2>
+<p id="appendix-E-1">This document is based on work done in the context of <span>[<a href="#AUTHZ-CHALLENGE" class="cite xref">AUTHZ-CHALLENGE</a>]</span>.<a href="#appendix-E-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-F">
+      <h2 id="name-authors-address">
+<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Tim Cappalli</span></div>
+<div dir="auto" class="left"><span class="org">Okta</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:timcappalli@cloudauth.dev" class="email">timcappalli@cloudauth.dev</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
