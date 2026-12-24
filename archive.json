@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-22T06:29:01.682722+00:00",
+  "timestamp": "2026-12-24T05:49:42.157630+00:00",
   "repo": "timcappalli/draft-cappalli-oauth-ace-webauthn",
   "labels": [
     {
@@ -54,6 +54,23 @@
       "color": "ffffff"
     }
   ],
-  "issues": [],
+  "issues": [
+    {
+      "number": 1,
+      "id": "I_kwDOWEj61M8AAAABrIjK-A",
+      "title": "Should the ACE AS metadata be more generic to include a list of methods?",
+      "url": "https://github.com/timcappalli/draft-cappalli-oauth-ace-webauthn/issues/1",
+      "state": "OPEN",
+      "author": "timcappalli",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "This is also a question for the ACE draft authors. \n\nInstead of each ACE \"method\" adding its own explicit member to Authorization Server Metadata (e.g., `authorization_challenge_webauthn_supported`), should there just be a top level `authorization_challenge_methods_supported` member, which is an array of supported methods (e.g., `webauthn_create`, `webauthn_get`)? \n\nAnd if so, should they be URNs? This could make versioning easier. (e.g., `urn:ietf:params:oauth:ace-method:webauthn:get:3` for WebAuthn Level 3)\n\n@aaronpk @PieterKas @gffletch",
+      "createdAt": "2026-12-22T15:48:44Z",
+      "updatedAt": "2026-12-22T15:48:44Z",
+      "closedAt": null,
+      "comments": []
+    }
+  ],
   "pulls": []
 }
